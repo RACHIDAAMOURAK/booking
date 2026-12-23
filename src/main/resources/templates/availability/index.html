@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Room availability</title>
+	<link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<main class="page page-wide">
+	<header class="page-header">
+		<p class="eyebrow">Campus rooms</p>
+		<h1>Room availability</h1>
+		<p class="lead">Choose a date to see which rooms and slots are free.</p>
+	</header>
+
+	<section class="card availability-controls">
+		<form th:action="@{/}" method="get">
+			<div class="field">
+				<label for="date">Date</label>
+				<select id="date" name="date">
+					<option th:if="${view.selectedDate == null}" value="" disabled selected>Choose a date</option>
+					<option th:each="date : ${view.selectableDates}" th:value="${date}" th:text="${date}"
+						th:selected="${view.selectedDate != null && date.equals(view.selectedDate)}">2026-12-24</option>
+				</select>
+			</div>
+			<button type="submit" class="button">Show availability</button>
+		</form>
+	</section>
+
+	<div class="alert alert-error" role="alert" th:if="${view.validationMessage != null}"
+		th:text="${view.validationMessage}">Date must be between today and today + 90 days.</div>
+
+	<section class="availability" th:if="${view.validationMessage == null}">
+		<article class="room-row" th:each="room : ${view.rooms}" th:attr="data-room=${room.name}">
+			<div class="room-info">
+				<h2 th:text="${room.name}">Room A101</h2>
+				<p class="room-capacity" th:text="'Capacity ' + ${room.capacity}">Capacity 12</p>
+				<p class="staff-only-label" th:if="${room.staffOnly}">Staff only</p>
+			</div>
+			<div class="slot-row">
+				<th:block th:each="slot : ${room.slots}">
+					<a th:if="${slot.state.name() == 'FREE'}" class="slot slot-free"
+						th:attr="data-room=${room.name},data-slot=${slot.start},data-state='free'"
+						th:href="@{/bookings/new(room=${room.id},date=${view.selectedDate},start=${slot.start})}">
+						<span class="slot-time" th:text="${slot.start}">08:00</span>
+						<span class="slot-state">Free</span>
+					</a>
+					<div th:unless="${slot.state.name() == 'FREE'}" class="slot"
+						th:classappend="${'slot-' + slot.state.name().toLowerCase()}"
+						th:attr="data-room=${room.name},data-slot=${slot.start},data-state=${slot.state.name().toLowerCase()}">
+						<span class="slot-time" th:text="${slot.start}">08:00</span>
+						<span class="slot-state" th:text="${slot.state.name().toLowerCase()}">unavailable</span>
+					</div>
+				</th:block>
+			</div>
+		</article>
+	</section>
+</main>
+</body>
+</html>
