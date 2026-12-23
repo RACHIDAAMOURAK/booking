@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Booking details</title>
+	<link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<main class="page">
+	<header class="page-header">
+		<p class="eyebrow">Campus rooms</p>
+		<h1>Booking confirmed</h1>
+	</header>
+
+	<section class="card">
+		<dl class="summary">
+			<div>
+				<dt>Room</dt>
+				<dd th:text="${booking.room.name}">Room B202</dd>
+			</div>
+			<div>
+				<dt>Date</dt>
+				<dd th:text="${booking.bookingDate}">2026-12-25</dd>
+			</div>
+			<div>
+				<dt>Slots</dt>
+				<dd th:text="|${booking.startTime}–${booking.endTime}|">09:00–09:30</dd>
+			</div>
+			<div>
+				<dt>Booker</dt>
+				<dd th:text="${booking.bookerName}">Ada Lovelace</dd>
+			</div>
+			<div>
+				<dt>Role</dt>
+				<dd th:text="${booking.role.displayName}">Student</dd>
+			</div>
+			<div>
+				<dt>Cancellation reference</dt>
+				<dd th:text="${booking.cancellationReference}">reference</dd>
+			</div>
+		</dl>
+
+		<div class="alert alert-error" role="alert">
+			Keep this Cancellation reference safe: it is the only way to cancel this Booking.
+		</div>
+	</section>
+</main>
+</body>
+</html>
