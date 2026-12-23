@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Book a room</title>
+	<link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<main class="page">
+	<header class="page-header">
+		<p class="eyebrow">Campus rooms</p>
+		<h1>Book a room</h1>
+	</header>
+
+	<section class="card">
+		<h2 th:text="${room.name}">Room A101</h2>
+		<p class="room-capacity" th:text="'Capacity ' + ${room.capacity}">Capacity 12</p>
+		<dl class="summary">
+			<div>
+				<dt>Date</dt>
+				<dd th:text="${date}">2026-12-25</dd>
+			</div>
+			<div>
+				<dt>Start slot</dt>
+				<dd th:text="${start}">09:00</dd>
+			</div>
+		</dl>
+
+		<div class="alert alert-error" role="alert" th:if="${errorMessage != null}"
+			th:text="${errorMessage}">This room is already booked during that time.</div>
+
+		<form th:action="@{/bookings}" method="post">
+			<input type="hidden" name="room" th:value="${room.id}">
+			<input type="hidden" name="date" th:value="${date}">
+			<input type="hidden" name="start" th:value="${start}">
+
+			<div class="field">
+				<label for="name">Booker name</label>
+				<input id="name" name="name" type="text" maxlength="100" th:value="${name}">
+			</div>
+
+			<div class="field">
+				<label for="role">Role</label>
+				<select id="role" name="role">
+					<option value="Student" th:selected="${role == 'Student'}">Student</option>
+					<option value="Staff" th:selected="${role == 'Staff'}">Staff</option>
+				</select>
+			</div>
+
+			<button type="submit" class="button">Book this slot</button>
+		</form>
+	</section>
+</main>
+</body>
+</html>
