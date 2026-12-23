@@ -61,8 +61,11 @@ class AvailabilityPageTest {
 
 	@Test
 	void defaultsToTodayInCampusTimezoneAndShowsEveryRoomWith24Slots() throws Exception {
-		clock.setInstant(Instant.parse("2026-12-23T23:30:00Z"));
-		String today = "2026-12-24";
+		// December 2025 has the same UTC+1 offset in every JDK tzdata release; newer
+		// releases moved Casablanca to UTC+0 from 2026-09-20, which would make a
+		// December 2026 fixture depend on the JDK's bundled tzdata version.
+		clock.setInstant(Instant.parse("2025-12-23T23:30:00Z"));
+		String today = "2025-12-24";
 
 		String html = mvc.perform(get("/"))
 				.andExpect(status().isOk())
