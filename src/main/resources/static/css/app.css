@@ -30,6 +30,10 @@ body {
 	padding: 2.5rem 1.25rem 3rem;
 }
 
+.page-wide {
+	max-width: 1180px;
+}
+
 .page-header {
 	margin-bottom: 1.25rem;
 }
@@ -177,6 +181,126 @@ select:focus {
 	margin: 0;
 	font-weight: 600;
 	text-align: right;
+}
+
+.availability-controls {
+	margin-bottom: 1.25rem;
+}
+
+.availability-controls .field {
+	max-width: 320px;
+}
+
+.availability {
+	display: grid;
+	gap: 1rem;
+}
+
+.room-row {
+	background: var(--surface);
+	border: 1px solid var(--border);
+	border-radius: var(--radius);
+	box-shadow: 0 8px 24px rgba(27, 36, 54, 0.06);
+	padding: 1rem 1.25rem 1.15rem;
+	display: grid;
+	gap: 0.75rem;
+}
+
+.room-info {
+	display: flex;
+	align-items: baseline;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+}
+
+.room-info h2 {
+	margin: 0;
+	font-size: 1.1rem;
+}
+
+.room-capacity {
+	margin: 0;
+	color: var(--muted);
+	font-size: 0.9rem;
+}
+
+.staff-only-label {
+	margin: 0;
+	padding: 0.15rem 0.55rem;
+	font-size: 0.78rem;
+	font-weight: 700;
+	color: #7a5200;
+	background: #fff4d6;
+	border: 1px solid #e8c36a;
+	border-radius: 999px;
+}
+
+.slot-row {
+	display: grid;
+	grid-template-columns: repeat(24, minmax(46px, 1fr));
+	gap: 0.3rem;
+	overflow-x: auto;
+	padding-bottom: 0.2rem;
+}
+
+.slot {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 0.1rem;
+	min-height: 52px;
+	padding: 0.35rem 0.2rem;
+	border-radius: 8px;
+	border: 1px solid var(--border);
+	text-align: center;
+	text-decoration: none;
+}
+
+.slot-time {
+	font-size: 0.75rem;
+	font-weight: 600;
+}
+
+.slot-state {
+	font-size: 0.68rem;
+	text-transform: capitalize;
+}
+
+.slot-free {
+	color: #155b2e;
+	background: #e6f3ec;
+	border-color: #9bc9aa;
+	cursor: pointer;
+}
+
+.slot-free:hover,
+.slot-free:focus-visible {
+	background: #d5ebdc;
+	outline: 2px solid rgba(21, 91, 46, 0.3);
+	outline-offset: 1px;
+}
+
+.slot-occupied {
+	color: var(--error-text);
+	background: var(--error-bg);
+	border-color: var(--error-border);
+}
+
+.slot-unavailable {
+	color: #7a8498;
+	background: #eef0f4;
+	border-color: var(--border);
+}
+
+@media (max-width: 720px) {
+	.room-row {
+		padding: 1rem;
+	}
+
+	.slot-row {
+		grid-template-columns: repeat(24, minmax(64px, 72px));
+	}
 }
 
 @media (max-width: 480px) {
