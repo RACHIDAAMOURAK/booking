@@ -11,11 +11,13 @@
 | 2026-12-23 | A + B | Étape 1 — grilling du brief | ~1 h 15 | 23 questions, 11 ADR, 15 termes au glossaire. Rien de cassé ; session un peu longue mais pas de handoff nécessaire. |
 | 2026-12-23 | A + B | Étape 2 — spécification (@to-spec) | ~20 min | Spec générée puis relue à deux. Corrections : suppression de `optional location`, suppression de la route `lookup`, max 100 caractères confirmé, ajout des 5 core user stories. Prototype refusé (optionnel). |
 | 2026-12-23 | A + B | Étape 3 — découpage en tickets (@to-tickets) | ~20 min | 10 tickets publiés sur GitHub Issues, tous ready-for-agent, #1 walking skeleton sans bloqueur. Tous vérifiés contre spec/ADR/glossaire : conformes. |
+| 2026-12-23 | A | Ticket #1 — suppression du prototype d'échauffement | ~5 min | Aucun blocage. Suppression du prototype et de ses tests dans le commit dédié `a7cb5d9` ; `.\mvnw.cmd verify` passe (2 tests restants). |
 
 ## Notes de décision
 
-### 2026-12-23 — Planning decision (not yet implemented)
+### 2026-12-23 — Planning decision (implemented)
 
 - Accepted ADR-0011: the warm-up code and tests are a disposable prototype.
 - When implementation starts, replace/remove the old `/` redirect, standalone `/bookings/new` form, old non-occupancy booking service, and conflicting warm-up tests in one dedicated commit with a clear message, then record that commit here.
+- Implemented in dedicated commit `a7cb5d9` — "Remove warm-up prototype in favor of clean baseline". The warm-up `/` redirect, `/bookings/new` form, old Booking model/service/controller/form/templates, and `BookingPageTest` were removed; the Spring Boot setup, Room seed, `room`/`booking` package structure, CSS shell, and remaining tests were kept.
 - No application code has been changed during this planning session.                                                                        
