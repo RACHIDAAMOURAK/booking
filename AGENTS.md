@@ -1,13 +1,18 @@
-## Agent skills
+# AGENTS.md
 
-### Issue tracker
+## Project
+Spring Boot app to view, book and cancel campus rooms.
 
-Issues live in GitHub Issues on RACHIDAAMOURAK/booking, managed with the `gh` CLI. See `docs/agents/issue-tracker.md`.
+## Commands
+- `.\mvnw.cmd verify` — run checks and tests.
+- `.\mvnw.cmd spring-boot:run` — start the app.
 
-### Triage labels
-
-Default triage labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
-
-### Domain docs
-
-Single-context: `GLOSSARY.md` at the repo root and ADRs in `docs/adr/`. See `docs/agents/domain.md`.
+## Rules
+- Use Java 21, Thymeleaf, Spring Data JPA and H2.
+- Use `jakarta.*` imports.
+- Organise code by feature, not by layer.
+- Use the terms defined in `GLOSSARY.md`.
+- Write a failing test first.
+- Run `.\mvnw.cmd verify` before every commit.
+- Never delete or weaken a test without asking.
+- Agent skill docs live in `docs/agents/`.
