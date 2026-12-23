@@ -12,6 +12,7 @@
 | 2026-12-23 | A + B | Étape 2 — spécification (@to-spec) | ~20 min | Spec générée puis relue à deux. Corrections : suppression de `optional location`, suppression de la route `lookup`, max 100 caractères confirmé, ajout des 5 core user stories. Prototype refusé (optionnel). |
 | 2026-12-23 | A + B | Étape 3 — découpage en tickets (@to-tickets) | ~20 min | 10 tickets publiés sur GitHub Issues, tous ready-for-agent, #1 walking skeleton sans bloqueur. Tous vérifiés contre spec/ADR/glossaire : conformes. |
 | 2026-12-23 | A | Ticket #1 — suppression du prototype d'échauffement | ~5 min | Aucun blocage. Suppression du prototype et de ses tests dans le commit dédié `a7cb5d9` ; `.\mvnw.cmd verify` passe (2 tests restants). |
+| 2026-12-23 | A + B | Ticket #1 — Remove warm-up prototype | ~15 min | Suppression seule, pas de cycle TDD applicable (ADR-0011). PR #11 fusionnée ; fusion faite avant la fin du check mais run Verify #8 sur main vert. |
 
 ## Notes de décision
 
