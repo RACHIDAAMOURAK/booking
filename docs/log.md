@@ -13,6 +13,7 @@
 | 2026-12-23 | A + B | Étape 3 — découpage en tickets (@to-tickets) | ~20 min | 10 tickets publiés sur GitHub Issues, tous ready-for-agent, #1 walking skeleton sans bloqueur. Tous vérifiés contre spec/ADR/glossaire : conformes. |
 | 2026-12-23 | A | Ticket #1 — suppression du prototype d'échauffement | ~5 min | Aucun blocage. Suppression du prototype et de ses tests dans le commit dédié `a7cb5d9` ; `.\mvnw.cmd verify` passe (2 tests restants). |
 | 2026-12-23 | A + B | Ticket #1 — Remove warm-up prototype | ~15 min | Suppression seule, pas de cycle TDD applicable (ADR-0011). PR #11 fusionnée ; fusion faite avant la fin du check mais run Verify #8 sur main vert. |
+| 2026-12-23 | A + B | Ticket #2 — Availability view + Clock | ~25 min | TDD local vert (8 tests). CI rouge (run #10) : tzdata différente entre JDK 23 local et JDK 21 du runner (Casablanca UTC+0 vs UTC+1). Log envoyé à l'agent, cause diagnostiquée et corrigée (fixture en décembre 2025), CI vert (run #11), PR fusionnée. |
 
 ## Notes de décision
 
