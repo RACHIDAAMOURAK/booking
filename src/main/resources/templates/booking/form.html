@@ -14,17 +14,20 @@
 	</header>
 
 	<section class="card">
-		<h2 th:text="${room.name}">Room A101</h2>
-		<p class="room-capacity" th:text="'Capacity ' + ${room.capacity}">Capacity 12</p>
-		<p class="staff-only-label" th:if="${room.staffOnly}">Staff only</p>
+		<h2 th:if="${room != null}" th:text="${room.name}">Room A101</h2>
+		<p class="room-capacity" th:if="${room != null}" th:text="'Capacity ' + ${room.capacity}">Capacity 12</p>
+		<p class="staff-only-label" th:if="${room != null and room.staffOnly}">Staff only</p>
+		<p class="field-error" role="alert" th:if="${roomError != null}" th:text="${roomError}">Invalid Room.</p>
 		<dl class="summary">
 			<div>
 				<dt>Date</dt>
 				<dd th:text="${date}">2026-12-25</dd>
+				<p class="field-error" role="alert" th:if="${dateError != null}" th:text="${dateError}">Date is required.</p>
 			</div>
 			<div>
 				<dt>Start slot</dt>
 				<dd th:text="${start}">09:00</dd>
+				<p class="field-error" role="alert" th:if="${startError != null}" th:text="${startError}">Start Slot is required.</p>
 			</div>
 		</dl>
 
@@ -32,9 +35,9 @@
 			th:text="${errorMessage}">This room is already booked during that time.</div>
 
 		<form th:action="@{/bookings}" method="post">
-			<input type="hidden" name="room" th:value="${room.id}">
-			<input type="hidden" name="date" th:value="${date}">
-			<input type="hidden" name="start" th:value="${start}">
+			<input type="hidden" name="room" th:value="${room != null ? room.id : ''}">
+			<input type="hidden" name="date" th:value="${date != null ? date : ''}">
+			<input type="hidden" name="start" th:value="${start != null ? start : ''}">
 
 			<div class="field">
 				<label for="end">End slot</label>
@@ -47,7 +50,8 @@
 
 			<div class="field">
 				<label for="name">Booker name</label>
-				<input id="name" name="name" type="text" maxlength="100" th:value="${name}">
+				<input id="name" name="name" type="text" maxlength="100" th:value="${name != null ? name : ''}">
+				<p class="field-error" role="alert" th:if="${nameError != null}" th:text="${nameError}">Booker name is required.</p>
 			</div>
 
 			<div class="field">
@@ -56,6 +60,7 @@
 					<option value="Student" th:selected="${role == 'Student'}">Student</option>
 					<option value="Staff" th:selected="${role == 'Staff'}">Staff</option>
 				</select>
+				<p class="field-error" role="alert" th:if="${roleError != null}" th:text="${roleError}">Role is required.</p>
 			</div>
 
 			<button type="submit" class="button">Book this slot</button>
