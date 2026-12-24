@@ -31,13 +31,15 @@ public class BookingController {
 	private final RoomRepository roomRepository;
 	private final BookingService bookingService;
 	private final BookingRepository bookingRepository;
+	private final AvailabilityService availabilityService;
 	private final Clock clock;
 
 	public BookingController(RoomRepository roomRepository, BookingService bookingService,
-			BookingRepository bookingRepository, Clock clock) {
+			BookingRepository bookingRepository, AvailabilityService availabilityService, Clock clock) {
 		this.roomRepository = roomRepository;
 		this.bookingService = bookingService;
 		this.bookingRepository = bookingRepository;
+		this.availabilityService = availabilityService;
 		this.clock = clock;
 	}
 
@@ -166,6 +168,17 @@ public class BookingController {
 		Map<String, String> errors = new LinkedHashMap<>();
 		errors.put(ex.getField() != null ? ex.getField() : "end", ex.getMessage());
 		return errors;
+	}
+
+	@GetMapping("/bookings")
+	public String lookup(@RequestParam(value = "reference", required = false) String reference, Model model,
+			HttpServletResponse response) {
+		if (reference == null || reference.isBlank()) {
+			model.addAttribute("view", availabilityService.view(null));
+			model.addAttribute("lookupError", "Cancellation reference is required.");
+			return "availability/index";
+		}
+		return show(reference.trim(), model, response);
 	}
 
 	@GetMapping("/bookings/{reference}")
