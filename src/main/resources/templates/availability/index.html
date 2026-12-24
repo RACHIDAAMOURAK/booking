@@ -14,6 +14,9 @@
 		<p class="lead">Choose a date to see which rooms and slots are free.</p>
 	</header>
 
+	<div class="alert alert-success" role="status" th:if="${successMessage != null}"
+		th:text="${successMessage}">Booking cancelled.</div>
+
 	<section class="card availability-controls">
 		<form th:action="@{/}" method="get">
 			<div class="field">
