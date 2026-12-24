@@ -16,6 +16,7 @@
 | 2026-12-23 | A + B | Ticket #2 — Availability view + Clock | ~25 min | TDD local vert (8 tests). CI rouge (run #10) : tzdata différente entre JDK 23 local et JDK 21 du runner (Casablanca UTC+0 vs UTC+1). Log envoyé à l'agent, cause diagnostiquée et corrigée (fixture en décembre 2025), CI vert (run #11), PR fusionnée. |
 | 2026-12-23 | A + B | Ticket #3 — Book one Slot + Booking page | 8m 12s (agent) / ~20 min (binôme) | TDD rouge→vert, 14 tests verts, CI vert, PR fusionnée. |
 | 2026-12-24 | A + B | Ticket #4 — Book 1–8 consecutive Slots | 10m 6s (agent) + revue | TDD, 27 tests verts. Revue Standards+Spec a trouvé 2 violations (past slots bookable, pas d'erreur par champ), corrigées TDD. CI vert, PR fusionnée. |
+| 2026-12-24 | A + B | Ticket #5 — Enforce Staff-only rooms | 2m 24s (agent) / ~10 min (binôme) | TDD rouge→vert, CI vert, PR fusionnée. |
 
 ## Notes de décision
 
