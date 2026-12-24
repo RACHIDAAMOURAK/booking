@@ -68,6 +68,9 @@ public class BookingService {
 	public Booking book(Long roomId, LocalDate date, LocalTime start, LocalTime end, String bookerName, Role role) {
 		validateSlotRange(date, start, end);
 		Room room = roomRepository.findById(roomId).orElseThrow(() -> new IllegalArgumentException("Unknown room"));
+		if (room.isStaffOnly() && role == Role.STUDENT) {
+			throw new BookingValidationException("Room " + room.getName() + " is staff only.");
+		}
 		Booking booking = new Booking(room, date, start, end, bookerName.trim(), role, referenceGenerator.generate());
 		bookingRepository.save(booking);
 		try {
