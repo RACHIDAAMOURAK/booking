@@ -16,6 +16,7 @@
 	<section class="card">
 		<h2 th:text="${room.name}">Room A101</h2>
 		<p class="room-capacity" th:text="'Capacity ' + ${room.capacity}">Capacity 12</p>
+		<p class="staff-only-label" th:if="${room.staffOnly}">Staff only</p>
 		<dl class="summary">
 			<div>
 				<dt>Date</dt>

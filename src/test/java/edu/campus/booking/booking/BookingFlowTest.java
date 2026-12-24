@@ -169,6 +169,92 @@ class BookingFlowTest {
 	}
 
 	@Test
+	void bookingFormShowsStaffOnlyNoticeForStaffOnlyRoomBeforeSubmit() throws Exception {
+		String staffOnlyHtml = mvc.perform(get("/bookings/new")
+						.param("room", roomC300.getId().toString())
+						.param("date", "2026-12-25")
+						.param("start", "09:00"))
+				.andExpect(status().isOk())
+				.andExpect(view().name("booking/form"))
+				.andReturn()
+				.getResponse()
+				.getContentAsString();
+
+		org.junit.jupiter.api.Assertions.assertTrue(staffOnlyHtml.contains("Room C300"), staffOnlyHtml);
+		org.junit.jupiter.api.Assertions.assertTrue(staffOnlyHtml.contains("Staff only"), staffOnlyHtml);
+		org.junit.jupiter.api.Assertions.assertTrue(
+				staffOnlyHtml.indexOf("Staff only") < staffOnlyHtml.indexOf("<form"), staffOnlyHtml);
+
+		String ordinaryHtml = mvc.perform(get("/bookings/new")
+						.param("room", roomA101.getId().toString())
+						.param("date", "2026-12-25")
+						.param("start", "09:00"))
+				.andExpect(status().isOk())
+				.andReturn()
+				.getResponse()
+				.getContentAsString();
+
+		org.junit.jupiter.api.Assertions.assertFalse(ordinaryHtml.contains("Staff only"), ordinaryHtml);
+	}
+
+	@Test
+	void studentBookingStaffOnlyRoomIsRejectedWithRoomNameAndLeavesNoRows() throws Exception {
+		String html = mvc.perform(post("/bookings")
+						.param("room", roomC300.getId().toString())
+						.param("date", "2026-12-25")
+						.param("start", "09:00")
+						.param("end", "10:00")
+						.param("name", "Ada Lovelace")
+						.param("role", "Student"))
+				.andExpect(status().isOk())
+				.andExpect(view().name("booking/form"))
+				.andReturn()
+				.getResponse()
+				.getContentAsString();
+
+		org.junit.jupiter.api.Assertions.assertTrue(html.contains("Room C300 is staff only"), html);
+		org.junit.jupiter.api.Assertions.assertTrue(html.contains("Staff only"), html);
+		org.junit.jupiter.api.Assertions.assertTrue(html.contains("value=\"10:00\" selected=\"selected\""), html);
+		org.junit.jupiter.api.Assertions.assertTrue(html.contains("value=\"Ada Lovelace\""), html);
+		org.junit.jupiter.api.Assertions.assertEquals(0, bookingRepository.count());
+		org.junit.jupiter.api.Assertions.assertEquals(0, occupancyRepository.count());
+	}
+
+	@Test
+	void staffCanBookBothOrdinaryAndStaffOnlyRooms() throws Exception {
+		String staffOnlyLocation = mvc.perform(post("/bookings")
+						.param("room", roomC300.getId().toString())
+						.param("date", "2026-12-25")
+						.param("start", "09:00")
+						.param("end", "10:00")
+						.param("name", "Grace Hopper")
+						.param("role", "Staff"))
+				.andExpect(status().is3xxRedirection())
+				.andReturn()
+				.getResponse()
+				.getHeader("Location");
+
+		Booking staffOnlyBooking = bookingRepository
+				.findByCancellationReference(referenceFrom(staffOnlyLocation))
+				.orElseThrow();
+		org.junit.jupiter.api.Assertions.assertEquals(roomC300.getId(), staffOnlyBooking.getRoom().getId());
+		org.junit.jupiter.api.Assertions.assertEquals(Role.STAFF, staffOnlyBooking.getRole());
+		org.junit.jupiter.api.Assertions.assertEquals(2, occupancyRepository.count());
+
+		mvc.perform(post("/bookings")
+						.param("room", roomA101.getId().toString())
+						.param("date", "2026-12-25")
+						.param("start", "09:00")
+						.param("end", "09:30")
+						.param("name", "Grace Hopper")
+						.param("role", "Staff"))
+				.andExpect(status().is3xxRedirection());
+
+		org.junit.jupiter.api.Assertions.assertEquals(2, bookingRepository.count());
+		org.junit.jupiter.api.Assertions.assertEquals(3, occupancyRepository.count());
+	}
+
+	@Test
 	void validSubmissionCreatesOneSlotBookingAndOccupancyAndRedirectsToBookingPage() throws Exception {
 		String location = mvc.perform(post("/bookings")
 						.param("room", roomB202.getId().toString())
