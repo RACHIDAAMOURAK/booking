@@ -1,10 +1,10 @@
 # Booking spec
 
-This spec synthesises the grilling into a buildable plan. It uses the vocabulary in `GLOSSARY.md` and respects the accepted decisions in `docs/adr/0001`–`0011`.
+This spec synthesises the grilling into a buildable plan. It uses the vocabulary in `GLOSSARY.md` and respects the accepted decisions in `docs/adr/0001`–`0012`.
 
 ## Problem Statement
 
-Students and staff have no simple way to find a free campus Room, book it, and release it when plans change. The current process allows the same Room and Slot to be booked more than once, so nobody can trust Availability, and there is no way to tell which Rooms are Staff-only before trying to book. Rules for what counts as a Slot, which dates are bookable, which Campus timezone applies, and how Cancellation works are also undefined, so different people understand the rules differently.
+Students and staff have no simple way to find a free campus Room, book it, and release it when plans change. The current process allows the same Room and Slot to be booked more than once, so nobody can trust Availability, and there is no way to tell which Rooms are Staff-only before trying to book. Rules for what counts as a Slot, which dates are bookable, which Campus timezone applies, and how Cancellation works are also undefined, so different people understand the rules differently. In addition, a Student can currently accumulate unlimited Upcoming Bookings, so a single Student can reserve more than their share of future Slots.
 
 ## Solution
 
@@ -12,7 +12,8 @@ Provide a simple, server-rendered web application for viewing Availability, book
 
 - A public, date-specific Availability view lists every Room and its 24 Slots in the Bookable window. Each Slot is shown as free, occupied, or unavailable, and Staff-only rooms are clearly labelled “Staff only”.
 - A visitor clicks a free Slot to open a booking form prefilled with the Room, date, and start Slot. The Booker enters an end Slot, their name, and their Role (Student or Staff). No login is required.
-- The server is the single enforcement point for every rule, including the staff-only restriction, the Bookable window, the Booking horizon, the 1–8 Slot duration, and the prohibition on Double-booking.
+- The server is the single enforcement point for every rule, including the staff-only restriction, the Bookable window, the Booking horizon, the 1–8 Slot duration, the prohibition on Double-booking, and the Student Booking cap.
+- A Student may hold at most 2 Upcoming Bookings with the same trimmed typed name; a third is rejected with a clear message, while Staff is exempt. The cap is advisory because identity is self-asserted.
 - A successful Booking redirects to a reference-addressed booking page that acts as the confirmation and management page. It shows the Booking details, the Cancellation reference, and a Cancel button when the Booking is still active and has not started.
 - A Booker can cancel by opening that page from the confirmation link or by entering the Cancellation reference in the home page’s “Cancel a booking” field. Cancellation releases the Slots immediately.
 - Unknown, invalid, and already-cancelled references all produce the same generic “Booking not found” result, so the application never reveals whether a reference existed.
@@ -26,6 +27,7 @@ Provide a simple, server-rendered web application for viewing Availability, book
 - As a Booker, I want attempts to Double-book an already occupied Slot to be rejected, so that the same Room and Slot cannot be booked twice.
 - As a Booker, I want to cancel a Booking using its Cancellation reference before its start Slot, so that the Slots are released for someone else.
 - As a Visitor or Booker, I want Staff-only rooms to be clearly labelled and blocked for Students, so that special rooms are booked only by Staff.
+- As a Student Booker, I want to hold at most 2 Upcoming Bookings, so that a single Student cannot reserve more than their share of future Slots.
 
 ### Detailed user stories (acceptance criteria)
 
@@ -71,8 +73,8 @@ Provide a simple, server-rendered web application for viewing Availability, book
 40. As a Booker, I want the booking page to show the Room, date, Slots, booker name, Role, and Cancellation reference, so that I can check the details and keep the reference.
 41. As a Booker, I want the booking page to make clear that the Cancellation reference must be kept, so that I do not lose the only way to cancel.
 42. As a Booker, I want a generated Cancellation reference that is unique, opaque, and random, so that it is not guessable or derived from my details.
-43. As a Booker, I want the same typed name to be allowed to hold Bookings in different Rooms at the same time, so that the application does not impose unreliable identity checks.
-44. As a Booker, I want no name-based quota or cross-Room conflict check, so that namesakes and typos do not block legitimate bookings.
+43. As a Booker, I want the same typed name to be allowed to hold Bookings in different Rooms at the same time, subject to the Student Booking cap, so that the application does not impose unreliable identity checks.
+44. As a Booker, I want no name-based cross-Room conflict check and no cap for Staff, so that namesakes and typos do not block legitimate bookings and Staff can hold any number of Upcoming Bookings.
 45. As a Booker, I want capacity never to block a Booking and no “capacity exceeded” error, so that capacity remains purely informational.
 46. As a Booker, I want the home page to have a “Cancel a booking” field where I can enter or paste my Cancellation reference, so that I can reach the booking page without keeping the original link.
 47. As a Booker, I want the booking page to show a Cancel button only when the Booking is active and its start Slot is still in the future, so that I cannot try to cancel a past Booking.
@@ -89,6 +91,17 @@ Provide a simple, server-rendered web application for viewing Availability, book
 58. As a Booker, I want the Room list to be fixed startup seed data with Room A101, Room B202, and Room C300 (Staff-only), so that the application has concrete rooms from first launch.
 59. As a Booker, I want a Booking to remain stored after its Slots pass, so that its booking page still shows the details without allowing Cancellation.
 60. As a visitor or Booker, I want the interface to use plain server-rendered HTML and CSS without a JavaScript framework or client-side validation, so that the flow is simple and predictable.
+61. As a Student Booker, I want the booking form to show “Students may hold at most 2 upcoming bookings.”, so that I know the rule before submitting.
+62. As a Student Booker, I want to be allowed to hold exactly 2 Upcoming Bookings with the same trimmed typed name, so that the cap boundary is clear.
+63. As a Student Booker, I want an attempt to create a third Upcoming Booking under the same trimmed typed name to be rejected with a clear message, so that I cannot exceed the Student Booking cap.
+64. As a Student Booker, I want a Booking that is in progress or past not to count toward the cap, so that only Upcoming Bookings are capped.
+65. As a Student Booker, I want cancelling an Upcoming Booking to free a place under the cap immediately, so that I can book again.
+66. As a Student Booker, I want the cap to count only Role Student Bookings with the same trimmed typed name, matched case-sensitively, so that counting is deterministic.
+67. As a Staff Booker, I want no cap on Upcoming Bookings, so that Staff are unaffected.
+68. As a Booker with existing Upcoming Student Bookings that already exceed the cap, I want them grandfathered, so that no Booking is deleted, cancelled, or migrated retroactively.
+69. As a Student Booker, I want the cap to hold when I submit concurrent Booking requests, so that simultaneous submissions cannot leave me with more than 2 Upcoming Bookings.
+70. As a Student Booker whose submission is rejected by the cap, I want the booking form re-rendered with my valid inputs preserved and a clear message, so that I know why it failed and no Booking or occupancy rows were created.
+71. As a visitor, I want public Availability to remain anonymous and Role-free even with the cap in place, so that the cap does not expose Booker names or Role state.
 
 ## Implementation Decisions
 
@@ -109,7 +122,8 @@ Provide a simple, server-rendered web application for viewing Availability, book
 - The booker name is required, trimmed, and at most 100 characters; blank or overlong names are rejected on the server.
 - A Booking stores the name and Role exactly as entered (with the name trimmed), for attribution and traceability.
 - The public Availability view shows no Booker names and no Cancellation controls. The reference-holder booking page is the only place Booking details are displayed.
-- No rule uses the Booker name: no per-name quota, no name-based conflict check, and no cross-Room Double-booking check. The same trimmed name may hold Bookings in different Rooms at the same time.
+- Except for the Student Booking cap, no rule uses the Booker name: no name-based conflict check and no cross-Room Double-booking check. The same trimmed name may hold Bookings in different Rooms at the same time, subject to the Student Booking cap.
+- The cap is the single explicit exception to the no-name-rule principle; the name remains unverified and self-asserted. The cap is advisory and can be bypassed by changing the name or selecting Staff (ADR-0012).
 
 ### Time, Slots, and dates
 
@@ -124,6 +138,7 @@ Provide a simple, server-rendered web application for viewing Availability, book
 ### Availability view
 
 - The home page `/` is the public, date-specific Availability view. It defaults to today in the Campus timezone and lets the visitor choose another date in the Booking horizon.
+- The Student Booking cap does not change Availability: no cap count, Role state, or disabled free Slots are shown.
 - Each Slot has one of three states:
   - free: clickable and opens the booking form;
   - occupied: not clickable and has no booking form;
@@ -140,8 +155,8 @@ Provide a simple, server-rendered web application for viewing Availability, book
 
 - Clicking a free Slot opens the booking form prefilled with Room, date, and start Slot. The form route is separate from the removed standalone warm-up form.
 - The form shows the Room’s capacity as information. If the Room is Staff-only, the form shows a visible “Staff only” notice before submit.
-- The form contains: end Slot (chosen from consecutive free Slots after the start, up to 8 Slots), booker name (required, trimmed, at most 100 characters), Role (Student/Staff), and submit.
-- All validation happens on the server; no client-side validation is required and none is trusted.
+- The form contains: end Slot (chosen from consecutive free Slots after the start, up to 8 Slots), booker name (required, trimmed, at most 100 characters), Role (Student/Staff), the static note “Students may hold at most 2 upcoming bookings.”, and submit.
+- All validation happens on the server; no client-side validation is required and none is trusted. There is no cap pre-check, remaining-cap display, or disabled Slot on the public view.
 - The server is the single enforcement point for:
   - blank/overlong name (trimmed; maximum 100 characters);
   - missing or invalid Role;
@@ -150,11 +165,30 @@ Provide a simple, server-rendered web application for viewing Availability, book
   - duration below 1 Slot or above 8 Slots;
   - non-consecutive end choice or end before start;
   - Student attempting to book a Staff-only Room;
+  - Student attempting to create a third Upcoming Booking under the same trimmed typed name;
   - Slot conflict / Double-booking.
 - A Student booking a Staff-only Room is rejected with a clear message naming the Room, for example “Room C300 is staff only”. The rejection is a normal form response, not a 500 and not a generic error.
+- A Student attempting to create a third Upcoming Booking under the same trimmed typed name is rejected with a clear message, for example “A Student cannot have more than 2 upcoming bookings”, as a normal form response with HTTP 200, preserved valid inputs, and regenerated end-Slot choices. No Booking or occupancy rows are created.
 - Every validation failure re-renders the booking form with HTTP 200, shows field-level errors where possible plus a visible summary, preserves the Booker’s valid inputs (for example, a bad end Slot must not wipe Room, date, start Slot, name, or Role), and regenerates the available end-Slot choices from the current Room, date, and start Slot.
 - Invalid submissions not tied to a form field (malformed parameters, bad Cancellation reference in the cancel field) show a clear message, never a 500.
 - A Staff Booker may book both ordinary Rooms and Staff-only rooms.
+
+### Student Booking cap
+
+- An **Upcoming Booking** is an active (not cancelled) Booking whose start Slot is after the current time in the Campus timezone, using the injected `Clock`. A Booking in progress or already past is not an Upcoming Booking.
+- A Student may hold at most 2 Upcoming Bookings with the same trimmed typed booker name and Role Student. The name match is exact after trimming and case-sensitive; the cap counts Bookings, not Slots, regardless of duration.
+- Staff has no cap. Staff Role Bookings do not count toward the Student Booking cap.
+- The cap is the single explicit exception to the no-name rule (ADR-0012); it is advisory and not a security boundary, bypassable by changing the name (including case) or selecting Staff. Identity remains self-asserted per ADR-0001; ADR-0001 and ADR-0007 are unchanged.
+- Existing Bookings are grandfathered: introducing the cap deletes, cancels, or migrates nothing. A Booker already at or over 2 Upcoming Student Bookings under the same trimmed name cannot create another until Cancellation or time passing reduces the count to 1 or fewer; existing Bookings stay stored, viewable, and cancellable with their original references.
+- A Booking that is in progress or past does not count; cancelling an Upcoming Booking frees its place immediately. A new Student Booking is allowed when the count of matching Upcoming Student Bookings is 0 or 1 and rejected when it is 2 or more.
+- Validation and enforcement order on `POST /bookings`:
+  1. Request validation (booker name trimmed/max 100, Role, Room, date, start/end Slot, Bookable window, Booking horizon, duration 1–8 Slots, non-consecutive end, Staff-only restriction).
+  2. Acquire the per-name lock and check the Student Booking cap.
+  3. Insert the Booking and its occupancy rows under the ADR-0009 unique constraint.
+- One clear blocking message per failed submission: field errors are reported together as today; if the cap fails, the user sees the cap message; if the Slot is taken, the user sees the Double-booking message. Do not report the cap alongside field or conflict errors. A cap rejection creates no Booking and no occupancy rows.
+- Enforce the cap as a transactional invariant: serialize creation per (trimmed booker name + Role = Student), not with a global lock (for example a per-name cap row locked with `SELECT ... FOR UPDATE` or a serializable transaction), with cap check, Booking creation, and occupancy rows in the same transaction. Under two concurrent submissions by the same Student with 1 existing Upcoming Booking, exactly one succeeds and the other gets the cap rejection. This coexists with ADR-0009's Double-booking unique constraint.
+- The booking form shows static text “Students may hold at most 2 upcoming bookings.” The public Availability view is unchanged and stays anonymous and Role-free (ADR-0007); there is no pre-check, remaining-cap display, disabled Slot, or client-side logic. The cap is checked only on submission.
+- No retroactive deletion, auto-cancellation, or data migration.
 
 ### Double-booking prevention and occupancy model
 
@@ -197,8 +231,8 @@ Provide a simple, server-rendered web application for viewing Availability, book
 ### Interfaces and interactions
 
 - `GET /` — public Availability view for the selected date; date query parameter optional; invalid dates show a validation message and no bookable Availability.
-- `GET` booking form — opened from a free Slot with Room, date, and start Slot prefilled; contains end-Slot choices, name, Role, Staff-only notice when applicable, capacity information, and submit.
-- `POST /bookings` — create a Booking; validation failures re-render the form with HTTP 200, preserved inputs, messages, and regenerated end choices; success redirects to `/bookings/{reference}`.
+- `GET` booking form — opened from a free Slot with Room, date, and start Slot prefilled; contains end-Slot choices, name, Role, Staff-only notice when applicable, capacity information, static note that Students may hold at most 2 upcoming bookings, and submit.
+- `POST /bookings` — create a Booking; validation failures (including Student Booking cap rejection) re-render the form with HTTP 200, preserved inputs, messages, and regenerated end choices; success redirects to `/bookings/{reference}`; a cap rejection creates no Booking or occupancy rows.
 - `GET /bookings/{reference}` — booking page/confirmation/management and the target of the home “Cancel a booking” field; shows details and reference, with Cancel form only when allowed; unknown/invalid/cancelled references show the same generic “Booking not found”, and blank/malformed input shows a clear message without a 500.
 - `POST /bookings/{reference}/cancel` — cancel an active future Booking; success frees Slots and redirects to `/` with a success message; past/unknown/invalid/cancelled references give the generic result.
 
@@ -218,21 +252,27 @@ Provide a simple, server-rendered web application for viewing Availability, book
    - Availability view for a valid date: all seeded Rooms, 24 Slots each, free/occupied/unavailable states, Staff-only label, no Booker names or cancel controls, no Role state.
    - Date selector and default today in `Europe/Casablanca`; today and today + 90 accepted; today + 91, past, and malformed dates show the validation message with no bookable Availability.
    - Today’s already-started Slots are unavailable; free Slots open the prefilled form; occupied Slots do not; a Slot that is both past and occupied displays as unavailable while its Booking remains viewable by reference.
-   - Booking form: prefilled Room/date/start, capacity shown, Staff-only notice; end choices constrained to consecutive free Slots up to 8.
+   - Booking form: prefilled Room/date/start, capacity shown, Staff-only notice, static note “Students may hold at most 2 upcoming bookings.”; end choices constrained to consecutive free Slots up to 8.
    - Successful Booking redirects to `/bookings/{reference}`, shows details, reference, and Cancel button when allowed.
-   - Validation failures (blank/overlong name, missing/invalid Role, invalid Room/date, start/end outside 08:00–20:00 or the horizon, more than 8 Slots, non-consecutive end, staff-only rejection, Slot conflict) re-render with HTTP 200, clear messages, preserved valid inputs, and regenerated end choices.
+   - Validation failures (blank/overlong name, missing/invalid Role, invalid Room/date, start/end outside 08:00–20:00 or the horizon, more than 8 Slots, non-consecutive end, staff-only rejection, Student Booking cap rejection, Slot conflict) re-render with HTTP 200, clear messages, preserved valid inputs, and regenerated end choices.
    - Student rejected from a Staff-only Room with a message naming the Room; Staff can book it.
+   - Student Booking cap boundaries: a Student with 0 or 1 matching Upcoming Student Bookings can create another; exactly 2 Upcoming Student Bookings are allowed; a third is rejected with “A Student cannot have more than 2 upcoming bookings”, HTTP 200, preserved valid inputs, regenerated end choices, and no Booking or occupancy rows created.
+   - Student Booking cap matching: same trimmed typed name and Role Student, matched case-sensitively; different name, different case, or Role Staff is not counted; Staff is uncapped; a Booking in progress or past does not count; cancelling an Upcoming Booking frees its place immediately.
+   - Student Booking cap validation order: field/Staff-only errors win over the cap; a cap failure is reported before an occupancy Slot conflict; the cap is not reported alongside field or conflict errors.
    - Capacity shown but never blocks a Booking.
-   - Same typed name allowed in different Rooms at the same time; no name-based quota.
+   - Same typed name allowed in different Rooms at the same time, subject to the Student Booking cap; no name-based cross-Room conflict check and no cap for Staff.
+   - Availability remains anonymous and Role-free with no cap count, disabled Slots, or pre-check.
    - Cancellation POST frees Slots immediately and redirects to `/` with a success message; cancelled reference can no longer view or cancel; unknown, invalid, and cancelled references all produce the same “Booking not found” result.
    - Past Booking page shows details but no Cancel button, and a direct cancel POST produces the generic result.
    - Home “Cancel a booking” field submits to `/bookings/{reference}`; blank/malformed input gives a clear message, never a 500.
 2. **BookingService transactional seam** — real transactional H2 via the booking service/repositories. Covers:
    - Concurrent Booking attempts for the same Room and Slot: exactly one succeeds and the other receives the validation message, with no Double-booking.
+   - Concurrent Booking attempts by the same Student with the same trimmed name when 1 Upcoming Student Booking already exists: exactly one succeeds and the other receives the cap message, with no extra Booking or occupancy rows; serialization is per trimmed name + Student Role, not global.
+   - A cap rejection commits neither a Booking nor any occupancy rows; the double-booking unique constraint and the Student Booking cap coexist.
    - Adjacent Slots in the same Room from separate Bookings both succeed.
    - Booking and occupancy rows commit atomically; cancellation deletes occupancy rows atomically.
-3. **Injectable Clock seam** — fixed Clock in `Europe/Casablanca` for horizon boundaries, today’s past-Slot states, and past-Cancellation rejection. Verify the boundary cases at today, today + 90, today + 91, and a Slot starting exactly at the current time.
-4. **Persistence/seed seam** — application context/repository-level tests. Covers idempotent seeding (running against an existing populated Room table does not duplicate or overwrite), and restart survival using a temporary file-backed H2 database: a Booking remains viewable and cancellable with the same Cancellation reference after the context restarts. Tests must not touch the local `./data` directory.
+3. **Injectable Clock seam** — fixed Clock in `Europe/Casablanca` for horizon boundaries, today’s past-Slot states, and past-Cancellation rejection. Verify the boundary cases at today, today + 90, today + 91, and a Slot starting exactly at the current time. For the cap, verify that an Upcoming Booking counts while its start Slot is strictly after the current time and stops counting at or after its start Slot (in progress or past are not Upcoming Bookings).
+4. **Persistence/seed seam** — application context/repository-level tests. Covers idempotent seeding (running against an existing populated Room table does not duplicate or overwrite), and restart survival using a temporary file-backed H2 database: a Booking remains viewable and cancellable with the same Cancellation reference after the context restarts. Grandfathering: pre-existing Upcoming Student Bookings above the cap remain stored, viewable, and cancellable with their original references after restart, no migration runs, and new creation stays rejected until the count drops to 1 or fewer. Tests must not touch the local `./data` directory.
 
 ### Prior art
 
@@ -247,7 +287,7 @@ Provide a simple, server-rendered web application for viewing Availability, book
 - In-place editing of a Booking, reviving a cancelled Booking, or restoring a cancelled reference.
 - Room management: create, edit, delete, import, admin screens, runtime seed changes, or changing `staffOnly` through the UI.
 - Capacity validation, party-size fields, or any rule depending on capacity.
-- Per-name booking quotas, name-based conflict checks, or cross-Room double-booking checks; a future “Student cannot have more than 2 upcoming Bookings” rule is noted for later and is not part of this scope.
+- Name-based conflict checks or cross-Room double-booking checks beyond the Student Booking cap; any cap for Staff; case-insensitive or fuzzy name matching; retroactive deletion, auto-cancellation, or data migration for existing Bookings.
 - Multi-timezone support, Booker-selected timezones, or displaying Bookings in a Booker-specific timezone.
 - Multi-instance deployment, external databases, production migration strategy, or deployment automation.
 - Cancellation by anyone without the Cancellation reference; administrative overrides for disputes or mistakes.
@@ -258,8 +298,9 @@ Provide a simple, server-rendered web application for viewing Availability, book
 
 ## Further Notes
 
-- Canonical domain terms are defined in `GLOSSARY.md`; use them consistently (Room, Staff-only room, Campus timezone, Bookable window, Booking horizon, Slot, Booker, Role, Student, Staff, Booking, Double-booking, Cancellation reference, Cancellation, Availability).
-- Accepted decisions governing this spec are in `docs/adr/0001` through `docs/adr/0011`: no login (0001), fixed 30-minute Slots (0002), window/horizon/timezone (0003), Cancellation reference (0004), Staff-only rooms (0005), fixed idempotent Room seed (0006), anonymous public Availability (0007), no editing (0008), database-enforced occupancy (0009), file-backed H2 with in-memory tests (0010), and disposable warm-up prototype (0011).
+- Canonical domain terms are defined in `GLOSSARY.md`; use them consistently (Room, Staff-only room, Campus timezone, Bookable window, Booking horizon, Slot, Booker, Role, Student, Staff, Booking, Upcoming Booking, Student Booking cap, Double-booking, Cancellation reference, Cancellation, Availability).
+- Accepted decisions governing this spec are in `docs/adr/0001` through `docs/adr/0012`: no login (0001), fixed 30-minute Slots (0002), window/horizon/timezone (0003), Cancellation reference (0004), Staff-only rooms (0005), fixed idempotent Room seed (0006), anonymous public Availability (0007), no editing (0008), database-enforced occupancy (0009), file-backed H2 with in-memory tests (0010), disposable warm-up prototype (0011), and the Student Booking cap (0012).
+- The Student Booking cap is advisory because identity is self-asserted (ADR-0001, ADR-0012); it can be bypassed by changing the name or selecting Staff. Its transactional enforcement, grandfathering, validation order, and UI-only static note are fixed by ADR-0012.
 - “Nobody knows who has a room” is interpreted as the Double-booking and Availability problem, not as publishing a public roster of Booker names; this follows ADR-0007.
 - The Booking horizon slides forward as the date changes: new far-future dates become bookable, and old dates drop out. The application depends on the server clock being correct.
 - Changing the Room list or Campus timezone is a deliberate seed/configuration and deployment change, not a runtime feature.

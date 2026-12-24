@@ -1,6 +1,6 @@
 # Campus Room Booking
 
-A small campus application for finding free rooms, booking them, and cancelling bookings. It prevents two bookings from holding the same room at the same time and restricts staff-only rooms to the Staff role.
+A small campus application for finding free rooms, booking them, and cancelling bookings. It prevents two bookings from holding the same room at the same time, restricts staff-only rooms to the Staff role, and caps Students at two upcoming bookings.
 
 ## Language
 
@@ -37,7 +37,7 @@ The self-asserted capacity chosen by a **Booker**, either Student or Staff.
 _Avoid_: User type, permission, account role
 
 **Student**:
-A **Role** that may book any **Room** except a **Staff-only room**.
+A **Role** that may book any **Room** except a **Staff-only room** and is subject to the **Student Booking cap**.
 
 **Staff**:
 A self-asserted **Role** that may book any **Room**, including a **Staff-only room**; it is not a verified permission.
@@ -45,6 +45,14 @@ A self-asserted **Role** that may book any **Room**, including a **Staff-only ro
 **Booking**:
 A reservation of one or more consecutive **Slots** on one date in one **Room**, made by a **Booker**. A **Booking** lasts from 1 to 8 **Slots** (30 minutes to 4 hours).
 _Avoid_: Reservation
+
+**Upcoming Booking**:
+An active (not cancelled) **Booking** whose start **Slot** is after the current time in the **Campus timezone**. A **Booking** in progress or already past is not an **Upcoming Booking**.
+_Avoid_: Future Booking, pending Booking
+
+**Student Booking cap**:
+The rule that a **Booker** using the **Student** **Role** may hold at most 2 **Upcoming Bookings** with the same trimmed typed name, matched case-sensitively; **Staff** is exempt, and the rule is advisory because identity is self-asserted.
+_Avoid_: Student quota, booking limit, booking allowance
 
 **Double-booking**:
 Two **Bookings** holding the same **Room** and **Slot** at the same time; prohibited.
