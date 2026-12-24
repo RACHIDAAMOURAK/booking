@@ -18,6 +18,7 @@
 | 2026-12-24 | A + B | Ticket #4 — Book 1–8 consecutive Slots | 10m 6s (agent) + revue | TDD, 27 tests verts. Revue Standards+Spec a trouvé 2 violations (past slots bookable, pas d'erreur par champ), corrigées TDD. CI vert, PR fusionnée. |
 | 2026-12-24 | A + B | Ticket #5 — Enforce Staff-only rooms | 2m 24s (agent) / ~10 min (binôme) | TDD rouge→vert, CI vert, PR fusionnée. |
 | 2026-12-24 | A + B | Ticket #6 — Server validation + error-preserving form | ~9m 23s (agent) / ~20 min | TDD, tous les cas de validation couverts, CI vert, PR fusionnée. |
+| 2026-12-24 | A + B | Ticket #7 — Guarantee no Double-booking under concurrent Booking attempts | 54s (agent) / ~15 min (binôme) | TDD, 47 tests verts, 2 commits. Revues Standards (0 violation) et Spec (0 finding). CI vert, PR fusionnée. |
 
 ## Notes de décision
 
