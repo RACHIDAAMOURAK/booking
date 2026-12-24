@@ -100,7 +100,11 @@ class CancelLookupTest {
 		String location = createBooking("2026-12-25", "09:00", "10:00", "Ada Lovelace", "Student");
 		String reference = location.substring("/bookings/".length());
 
-		String html = mvc.perform(get("/bookings").param("reference", reference))
+		mvc.perform(get("/bookings").param("reference", reference))
+				.andExpect(status().is3xxRedirection())
+				.andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl(location));
+
+		String html = mvc.perform(get(location))
 				.andExpect(status().isOk())
 				.andExpect(view().name("booking/show"))
 				.andReturn()
@@ -120,7 +124,11 @@ class CancelLookupTest {
 		String location = createBooking("2026-12-25", "09:00", "10:00", "Ada Lovelace", "Student");
 		String reference = location.substring("/bookings/".length());
 
-		String html = mvc.perform(get("/bookings").param("reference", "  " + reference + "  "))
+		mvc.perform(get("/bookings").param("reference", "  " + reference + "  "))
+				.andExpect(status().is3xxRedirection())
+				.andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl(location));
+
+		String html = mvc.perform(get(location))
 				.andExpect(status().isOk())
 				.andExpect(view().name("booking/show"))
 				.andReturn()
@@ -169,7 +177,11 @@ class CancelLookupTest {
 		String reference = location.substring("/bookings/".length());
 		clock.set(LocalDateTime.of(2026, 12, 24, 10, 0));
 
-		String bookingHtml = mvc.perform(get("/bookings").param("reference", reference))
+		mvc.perform(get("/bookings").param("reference", reference))
+				.andExpect(status().is3xxRedirection())
+				.andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl(location));
+
+		String bookingHtml = mvc.perform(get(location))
 				.andExpect(status().isOk())
 				.andExpect(view().name("booking/show"))
 				.andReturn()

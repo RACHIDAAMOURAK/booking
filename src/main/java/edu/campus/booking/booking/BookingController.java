@@ -171,14 +171,18 @@ public class BookingController {
 	}
 
 	@GetMapping("/bookings")
-	public String lookup(@RequestParam(value = "reference", required = false) String reference, Model model,
-			HttpServletResponse response) {
+	public String lookupCancellationReference(@RequestParam(value = "reference", required = false) String reference,
+			Model model, HttpServletResponse response) {
 		if (reference == null || reference.isBlank()) {
 			model.addAttribute("view", availabilityService.view(null));
-			model.addAttribute("lookupError", "Cancellation reference is required.");
+			model.addAttribute("cancellationReferenceError", "Cancellation reference is required.");
 			return "availability/index";
 		}
-		return show(reference.trim(), model, response);
+		Optional<Booking> found = bookingRepository.findByCancellationReference(reference.trim());
+		if (found.isEmpty()) {
+			return notFound(response);
+		}
+		return "redirect:/bookings/" + found.get().getCancellationReference();
 	}
 
 	@GetMapping("/bookings/{reference}")
