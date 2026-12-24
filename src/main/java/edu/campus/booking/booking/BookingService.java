@@ -3,6 +3,7 @@ package edu.campus.booking.booking;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -91,6 +92,21 @@ public class BookingService {
 			throw new SlotConflictException();
 		}
 		return booking;
+	}
+
+	@Transactional
+	public void cancel(String cancellationReference) {
+		if (cancellationReference == null || cancellationReference.isBlank()) {
+			throw new BookingNotFoundException();
+		}
+		Booking booking = bookingRepository.findByCancellationReference(cancellationReference)
+				.orElseThrow(BookingNotFoundException::new);
+		if (!booking.getBookingDate().atTime(booking.getStartTime()).isAfter(LocalDateTime.now(clock))) {
+			throw new BookingNotFoundException();
+		}
+		occupancyRepository.deleteForBooking(booking.getRoom().getId(), booking.getBookingDate(),
+				booking.getStartTime(), booking.getEndTime());
+		bookingRepository.delete(booking);
 	}
 
 	static String validBookerName(String bookerName) {

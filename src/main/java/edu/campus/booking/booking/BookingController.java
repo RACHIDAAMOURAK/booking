@@ -1,5 +1,6 @@
 package edu.campus.booking.booking;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -8,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
@@ -17,10 +19,11 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import edu.campus.booking.room.Room;
 import edu.campus.booking.room.RoomRepository;
+import jakarta.servlet.http.HttpServletResponse;
 
 @Controller
 public class BookingController {
@@ -28,12 +31,14 @@ public class BookingController {
 	private final RoomRepository roomRepository;
 	private final BookingService bookingService;
 	private final BookingRepository bookingRepository;
+	private final Clock clock;
 
 	public BookingController(RoomRepository roomRepository, BookingService bookingService,
-			BookingRepository bookingRepository) {
+			BookingRepository bookingRepository, Clock clock) {
 		this.roomRepository = roomRepository;
 		this.bookingService = bookingService;
 		this.bookingRepository = bookingRepository;
+		this.clock = clock;
 	}
 
 	@GetMapping("/bookings/new")
@@ -164,11 +169,34 @@ public class BookingController {
 	}
 
 	@GetMapping("/bookings/{reference}")
-	public String show(@PathVariable("reference") String reference, Model model) {
-		Booking booking = bookingRepository.findByCancellationReference(reference)
-				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Booking not found"));
+	public String show(@PathVariable("reference") String reference, Model model, HttpServletResponse response) {
+		Optional<Booking> found = bookingRepository.findByCancellationReference(reference);
+		if (found.isEmpty()) {
+			return notFound(response);
+		}
+		Booking booking = found.get();
 		model.addAttribute("booking", booking);
+		model.addAttribute("cancellable",
+				booking.getBookingDate().atTime(booking.getStartTime()).isAfter(LocalDateTime.now(clock)));
 		return "booking/show";
+	}
+
+	@PostMapping("/bookings/{reference}/cancel")
+	public String cancel(@PathVariable("reference") String reference, RedirectAttributes redirectAttributes,
+			HttpServletResponse response) {
+		try {
+			bookingService.cancel(reference);
+		}
+		catch (BookingNotFoundException ex) {
+			return notFound(response);
+		}
+		redirectAttributes.addFlashAttribute("successMessage", "Booking cancelled. The Slots are free again.");
+		return "redirect:/";
+	}
+
+	private static String notFound(HttpServletResponse response) {
+		response.setStatus(HttpStatus.NOT_FOUND.value());
+		return "booking/not-found";
 	}
 
 	private String renderForm(Room room, String date, String start, String selectedEnd, String name, String role,

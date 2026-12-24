@@ -131,6 +131,12 @@ select:focus {
 	color: var(--error-text);
 }
 
+.alert-success {
+	background: #e6f3ec;
+	border: 1px solid #9bc9aa;
+	color: #155b2e;
+}
+
 .button {
 	display: inline-block;
 	margin-top: 0.5rem;

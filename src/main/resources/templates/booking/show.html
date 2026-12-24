@@ -41,6 +41,11 @@
 			</div>
 		</dl>
 
+		<form th:if="${cancellable}" class="cancel-form"
+			th:action="@{/bookings/{reference}/cancel(reference=${booking.cancellationReference})}" method="post">
+			<button type="submit" class="button">Cancel booking</button>
+		</form>
+
 		<div class="alert alert-error" role="alert">
 			Keep this Cancellation reference safe: it is the only way to cancel this Booking.
 		</div>
