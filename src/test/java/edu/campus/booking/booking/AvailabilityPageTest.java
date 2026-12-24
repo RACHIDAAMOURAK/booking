@@ -183,7 +183,11 @@ class AvailabilityPageTest {
 
 		assertCount(1, "Staff only", html);
 		org.junit.jupiter.api.Assertions.assertFalse(html.contains("Student"));
-		org.junit.jupiter.api.Assertions.assertFalse(html.toLowerCase().contains("cancel"));
+		org.junit.jupiter.api.Assertions.assertFalse(html.contains("/cancel"));
+		org.junit.jupiter.api.Assertions.assertFalse(html.contains("action=\"/bookings/"));
+		org.junit.jupiter.api.Assertions.assertFalse(html.contains("Cancel booking"));
+		org.junit.jupiter.api.Assertions.assertFalse(html.contains("method=\"post\""));
+		assertCount(2, "Cancel a booking", html);
 		org.junit.jupiter.api.Assertions.assertFalse(html.contains("<script"));
 		org.junit.jupiter.api.Assertions.assertFalse(html.contains("required"));
 		org.junit.jupiter.api.Assertions.assertTrue(html.contains("class=\"room-row\""));

@@ -31,6 +31,19 @@
 		</form>
 	</section>
 
+	<section class="card availability-controls">
+		<h2>Cancel a booking</h2>
+		<div class="alert alert-error" role="alert" th:if="${cancellationReferenceError != null}"
+			th:text="${cancellationReferenceError}">Cancellation reference is required.</div>
+		<form th:action="@{/bookings}" method="get">
+			<div class="field">
+				<label for="reference">Cancellation reference</label>
+				<input id="reference" name="reference" type="text">
+			</div>
+			<button type="submit" class="button">Cancel a booking</button>
+		</form>
+	</section>
+
 	<div class="alert alert-error" role="alert" th:if="${view.validationMessage != null}"
 		th:text="${view.validationMessage}">Date must be between today and today + 90 days.</div>
 
