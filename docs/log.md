@@ -21,6 +21,7 @@
 | 2026-12-24 | A + B | Ticket #7 — Guarantee no Double-booking under concurrent Booking attempts | 54s (agent) / ~15 min (binôme) | TDD, 47 tests verts, 2 commits. Revues Standards (0 violation) et Spec (0 finding). CI vert, PR fusionnée. |
 | 2026-12-24 | A + B | Ticket #8 — Cancel an active Booking with its Cancellation reference | 4m 7s (agent) / ~15 min (binôme) | TDD, 54 tests verts, commit edd4ab6. CI vert, PR fusionnée. |
 | 2026-12-24 | A + B | Ticket #9 — Cancel-lookup field on the home page and past Booking retention | 1m 47s (agent) / ~10 min (binôme) | TDD, 60 tests verts, CI vert, PR fusionnée. |
+| 2026-12-24 | A + B | Ticket #10 — Persist Rooms, Bookings, and Cancellation references across restarts | 7.8s (agent, revue) / ~15 min (binôme) | TDD, 64 tests verts. Revue Standards : 0 hard violation (duplication mineure, `fixedLocalTime` trompeur, raw SQL justifié). Revue Spec : 0 findings. CI vert, PR fusionnée. |
 
 ## Notes de décision
 
