@@ -36,6 +36,14 @@
 			<input type="hidden" name="start" th:value="${start}">
 
 			<div class="field">
+				<label for="end">End slot</label>
+				<select id="end" name="end">
+					<option th:each="choice : ${endChoices}" th:value="${choice}" th:text="${choice}"
+						th:selected="${end != null and end == choice.toString()}">09:30</option>
+				</select>
+			</div>
+
+			<div class="field">
 				<label for="name">Booker name</label>
 				<input id="name" name="name" type="text" maxlength="100" th:value="${name}">
 			</div>
