@@ -49,13 +49,17 @@ class BookingConcurrencyTest {
 	@Autowired
 	private RoomRepository roomRepository;
 
+	private static final String CAP_MESSAGE = "A Student cannot have more than 2 upcoming bookings";
+
 	private Room roomA101;
+	private Room roomB202;
 
 	@BeforeEach
 	void setUp() {
 		occupancyRepository.deleteAll();
 		bookingRepository.deleteAll();
 		roomA101 = roomNamed("Room A101");
+		roomB202 = roomNamed("Room B202");
 	}
 
 	@Test
@@ -98,6 +102,77 @@ class BookingConcurrencyTest {
 		assertEquals(roomA101.getId(), occupancy.getRoom().getId());
 		assertEquals(date, occupancy.getBookingDate());
 		assertEquals(start, occupancy.getSlotStart());
+	}
+
+	@Test
+	void concurrentStudentBookingsBySameNameWithOneUpcomingBookingAllowExactlyOneAndRejectOtherWithCapMessage()
+			throws Exception {
+		LocalDate date = LocalDate.of(2026, 12, 25);
+		bookingService.book(roomA101.getId(), date, LocalTime.of(8, 0), LocalTime.of(8, 30), "Ada Lovelace",
+				Role.STUDENT);
+
+		ExecutorService executor = Executors.newFixedThreadPool(2);
+		CountDownLatch ready = new CountDownLatch(2);
+		CountDownLatch go = new CountDownLatch(1);
+		try {
+			Future<BookingAttempt> first = executor.submit(
+					() -> attempt(ready, go, roomA101, date, LocalTime.of(10, 0), LocalTime.of(10, 30),
+							"Ada Lovelace"));
+			Future<BookingAttempt> second = executor.submit(
+					() -> attempt(ready, go, roomB202, date, LocalTime.of(10, 0), LocalTime.of(10, 30),
+							"Ada Lovelace"));
+			org.junit.jupiter.api.Assertions.assertTrue(ready.await(5, TimeUnit.SECONDS));
+			go.countDown();
+
+			List<BookingAttempt> results = List.of(first.get(10, TimeUnit.SECONDS),
+					second.get(10, TimeUnit.SECONDS));
+			List<BookingAttempt> successes = results.stream().filter(attempt -> attempt.error() == null).toList();
+			List<BookingAttempt> failures = results.stream().filter(attempt -> attempt.error() != null).toList();
+
+			assertEquals(1, successes.size(), results.toString());
+			assertEquals(1, failures.size(), results.toString());
+			BookingValidationException capRejection = assertInstanceOf(BookingValidationException.class,
+					failures.getFirst().error());
+			assertEquals(CAP_MESSAGE, capRejection.getMessage());
+		}
+		finally {
+			executor.shutdownNow();
+		}
+
+		assertEquals(2, bookingRepository.count());
+		assertEquals(2, occupancyRepository.count());
+	}
+
+	@Test
+	void capRejectionLeavesNoBookingOrOccupancyAndWinsBeforeSlotConflictWhileDoubleBookingStillHolds() {
+		LocalDate date = LocalDate.of(2026, 12, 25);
+		bookingService.book(roomA101.getId(), date, LocalTime.of(8, 0), LocalTime.of(8, 30), "Ada Lovelace",
+				Role.STUDENT);
+		bookingService.book(roomA101.getId(), date, LocalTime.of(9, 0), LocalTime.of(9, 30), "Ada Lovelace",
+				Role.STUDENT);
+		assertEquals(2, bookingRepository.count());
+		assertEquals(2, occupancyRepository.count());
+
+		BookingValidationException freeSlotCap = assertThrows(BookingValidationException.class,
+				() -> bookingService.book(roomB202.getId(), date, LocalTime.of(10, 0), LocalTime.of(10, 30),
+						"Ada Lovelace", Role.STUDENT));
+		assertEquals(CAP_MESSAGE, freeSlotCap.getMessage());
+		assertEquals(2, bookingRepository.count());
+		assertEquals(2, occupancyRepository.count());
+
+		BookingValidationException occupiedSlotCap = assertThrows(BookingValidationException.class,
+				() -> bookingService.book(roomA101.getId(), date, LocalTime.of(8, 0), LocalTime.of(8, 30),
+						"Ada Lovelace", Role.STUDENT));
+		assertEquals(CAP_MESSAGE, occupiedSlotCap.getMessage());
+		assertEquals(2, bookingRepository.count());
+		assertEquals(2, occupancyRepository.count());
+
+		SlotConflictException conflict = assertThrows(SlotConflictException.class,
+				() -> bookingService.book(roomA101.getId(), date, LocalTime.of(8, 0), LocalTime.of(8, 30),
+						"Grace Hopper", Role.STAFF));
+		assertEquals(CONFLICT_MESSAGE, conflict.getMessage());
+		assertEquals(2, bookingRepository.count());
+		assertEquals(2, occupancyRepository.count());
 	}
 
 	@Test

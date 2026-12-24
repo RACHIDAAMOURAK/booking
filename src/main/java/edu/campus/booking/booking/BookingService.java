@@ -20,17 +20,23 @@ import edu.campus.booking.room.RoomRepository;
 @Service
 public class BookingService {
 
+	private static final int STUDENT_BOOKING_CAP = 2;
+	private static final String STUDENT_BOOKING_CAP_MESSAGE = "A Student cannot have more than 2 upcoming bookings";
+
 	private final BookingRepository bookingRepository;
 	private final RoomRepository roomRepository;
 	private final SlotOccupancyRepository occupancyRepository;
+	private final StudentCapLockRepository studentCapLockRepository;
 	private final CancellationReferenceGenerator referenceGenerator;
 	private final Clock clock;
 
 	public BookingService(BookingRepository bookingRepository, RoomRepository roomRepository,
-			SlotOccupancyRepository occupancyRepository, CancellationReferenceGenerator referenceGenerator, Clock clock) {
+			SlotOccupancyRepository occupancyRepository, StudentCapLockRepository studentCapLockRepository,
+			CancellationReferenceGenerator referenceGenerator, Clock clock) {
 		this.bookingRepository = bookingRepository;
 		this.roomRepository = roomRepository;
 		this.occupancyRepository = occupancyRepository;
+		this.studentCapLockRepository = studentCapLockRepository;
 		this.referenceGenerator = referenceGenerator;
 		this.clock = clock;
 	}
@@ -80,6 +86,14 @@ public class BookingService {
 		validateSlotRange(date, start, end);
 		if (room.isStaffOnly() && role == Role.STUDENT) {
 			throw new BookingValidationException("role", "Room " + room.getName() + " is staff only.");
+		}
+		if (role == Role.STUDENT) {
+			studentCapLockRepository.acquireForBookerName(trimmedName);
+			long upcomingBookings = bookingRepository.countUpcomingByBookerNameAndRole(trimmedName, Role.STUDENT,
+					LocalDate.now(clock), LocalTime.now(clock));
+			if (upcomingBookings >= STUDENT_BOOKING_CAP) {
+				throw new BookingValidationException("cap", STUDENT_BOOKING_CAP_MESSAGE);
+			}
 		}
 		Booking booking = new Booking(room, date, start, end, trimmedName, role, referenceGenerator.generate());
 		bookingRepository.save(booking);
