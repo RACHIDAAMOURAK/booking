@@ -106,6 +106,41 @@ class BookingFlowTest {
 	}
 
 	@Test
+	void bookingFormOffersNoEndChoicesForPastOrOutOfHorizonDates() throws Exception {
+		String pastTodayHtml = mvc.perform(get("/bookings/new")
+						.param("room", roomA101.getId().toString())
+						.param("date", "2026-12-24")
+						.param("start", "08:30"))
+				.andExpect(status().isOk())
+				.andReturn()
+				.getResponse()
+				.getContentAsString();
+		org.junit.jupiter.api.Assertions.assertEquals(List.of(), endOptions(pastTodayHtml));
+
+		String nowTodayHtml = mvc.perform(get("/bookings/new")
+						.param("room", roomA101.getId().toString())
+						.param("date", "2026-12-24")
+						.param("start", "09:00"))
+				.andExpect(status().isOk())
+				.andReturn()
+				.getResponse()
+				.getContentAsString();
+		org.junit.jupiter.api.Assertions.assertEquals(
+				List.of("09:30", "10:00", "10:30", "11:00", "11:30", "12:00", "12:30", "13:00"),
+				endOptions(nowTodayHtml));
+
+		String beyondHorizonHtml = mvc.perform(get("/bookings/new")
+						.param("room", roomA101.getId().toString())
+						.param("date", "2027-03-25")
+						.param("start", "09:00"))
+				.andExpect(status().isOk())
+				.andReturn()
+				.getResponse()
+				.getContentAsString();
+		org.junit.jupiter.api.Assertions.assertEquals(List.of(), endOptions(beyondHorizonHtml));
+	}
+
+	@Test
 	void bookingFormEndChoicesStopAtOccupiedSlotAndBookableWindow() throws Exception {
 		LocalDate date = LocalDate.of(2026, 12, 25);
 		occupancyRepository.save(new SlotOccupancy(roomA101, date, LocalTime.of(10, 0)));
@@ -333,6 +368,7 @@ class BookingFlowTest {
 				.getContentAsString();
 
 		org.junit.jupiter.api.Assertions.assertTrue(html.contains("End Slot is required."), html);
+		org.junit.jupiter.api.Assertions.assertTrue(endFieldError(html).contains("End Slot is required."), html);
 		org.junit.jupiter.api.Assertions.assertEquals(0, bookingRepository.count());
 		org.junit.jupiter.api.Assertions.assertEquals(0, occupancyRepository.count());
 	}
@@ -411,6 +447,24 @@ class BookingFlowTest {
 		expectRejected(roomA101, "2026-12-25", "09:00", "09:30", "2026-12-26", "single date");
 		org.junit.jupiter.api.Assertions.assertEquals(0, bookingRepository.count());
 		org.junit.jupiter.api.Assertions.assertEquals(0, occupancyRepository.count());
+	}
+
+	@Test
+	void pastSlotTodayIsRejectedAndStartSlotExactlyNowIsAllowed() throws Exception {
+		expectRejected(roomA101, "2026-12-24", "08:30", "09:00", null, "Past Slots cannot be booked.");
+		org.junit.jupiter.api.Assertions.assertEquals(0, bookingRepository.count());
+		org.junit.jupiter.api.Assertions.assertEquals(0, occupancyRepository.count());
+
+		mvc.perform(post("/bookings")
+						.param("room", roomA101.getId().toString())
+						.param("date", "2026-12-24")
+						.param("start", "09:00")
+						.param("end", "09:30")
+						.param("name", "Ada Lovelace")
+						.param("role", "Student"))
+				.andExpect(status().is3xxRedirection());
+		org.junit.jupiter.api.Assertions.assertEquals(1, bookingRepository.count());
+		org.junit.jupiter.api.Assertions.assertEquals(1, occupancyRepository.count());
 	}
 
 	@Test
@@ -584,6 +638,14 @@ class BookingFlowTest {
 				.getContentAsString();
 		org.junit.jupiter.api.Assertions.assertTrue(html.contains(expectedMessage), expectedMessage + " -> " + html);
 		return html;
+	}
+
+	private static String endFieldError(String html) {
+		java.util.regex.Matcher field = java.util.regex.Pattern
+				.compile("<div class=\"field\">\\s*<label for=\"end\">.*?</div>", java.util.regex.Pattern.DOTALL)
+				.matcher(html);
+		org.junit.jupiter.api.Assertions.assertTrue(field.find(), "end field missing");
+		return field.group();
 	}
 
 	private static List<String> endOptions(String html) {

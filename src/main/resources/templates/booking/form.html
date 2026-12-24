@@ -41,6 +41,7 @@
 					<option th:each="choice : ${endChoices}" th:value="${choice}" th:text="${choice}"
 						th:selected="${end != null and end == choice.toString()}">09:30</option>
 				</select>
+				<p class="field-error" role="alert" th:if="${endError != null}" th:text="${endError}">End Slot is required.</p>
 			</div>
 
 			<div class="field">

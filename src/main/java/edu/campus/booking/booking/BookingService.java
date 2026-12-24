@@ -35,8 +35,10 @@ public class BookingService {
 	}
 
 	public List<LocalTime> endChoices(Long roomId, LocalDate date, LocalTime start) {
-		if (date == null || start == null || !SlotSchedule.isAligned(start) || start.isBefore(SlotSchedule.BOOKABLE_START)
-				|| !start.isBefore(SlotSchedule.BOOKABLE_END)) {
+		LocalDate today = LocalDate.now(clock);
+		if (date == null || date.isBefore(today) || date.isAfter(today.plusDays(SlotSchedule.HORIZON_DAYS))
+				|| !SlotSchedule.isBookableStart(start)
+				|| (date.equals(today) && start.isBefore(LocalTime.now(clock)))) {
 			return List.of();
 		}
 		Room room = roomRepository.findById(roomId).orElseThrow(() -> new IllegalArgumentException("Unknown room"));
@@ -85,8 +87,10 @@ public class BookingService {
 		if (date.isBefore(today) || date.isAfter(maxDate)) {
 			throw new BookingValidationException("Date must be between " + today + " and " + maxDate + ".");
 		}
-		if (start.isBefore(SlotSchedule.BOOKABLE_START) || !start.isBefore(SlotSchedule.BOOKABLE_END)
-				|| end.isAfter(SlotSchedule.BOOKABLE_END)) {
+		if (date.equals(today) && start.isBefore(LocalTime.now(clock))) {
+			throw new BookingValidationException("Past Slots cannot be booked.");
+		}
+		if (!SlotSchedule.isBookableStart(start) || end.isAfter(SlotSchedule.BOOKABLE_END)) {
 			throw new BookingValidationException("Booking must be within the Bookable window 08:00 to 20:00.");
 		}
 		if (end.isBefore(start)) {
@@ -99,7 +103,7 @@ public class BookingService {
 		if (duration.toMinutes() > SlotSchedule.MAX_SLOTS_PER_BOOKING * SlotSchedule.SLOT_MINUTES) {
 			throw new BookingValidationException("Booking can last at most 8 Slots (4 hours).");
 		}
-		if (!SlotSchedule.isAligned(start) || !SlotSchedule.isAligned(end)) {
+		if (!SlotSchedule.isAligned(end)) {
 			throw new BookingValidationException("Slots must be aligned to 30-minute boundaries.");
 		}
 	}

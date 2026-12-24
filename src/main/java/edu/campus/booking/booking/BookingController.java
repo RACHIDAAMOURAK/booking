@@ -84,6 +84,7 @@ public class BookingController {
 		model.addAttribute("role", role);
 		if (errorMessage != null) {
 			model.addAttribute("errorMessage", errorMessage);
+			model.addAttribute("endError", errorMessage);
 		}
 		return "booking/form";
 	}
