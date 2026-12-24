@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.time.Clock;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -36,6 +35,7 @@ import edu.campus.booking.room.RoomRepository;
 class BookingConcurrencyTest {
 
 	private static final ZoneId CAMPUS_ZONE = ZoneId.of("Europe/Casablanca");
+	private static final String CONFLICT_MESSAGE = "This room is already booked during that time.";
 
 	@Autowired
 	private BookingService bookingService;
@@ -49,9 +49,6 @@ class BookingConcurrencyTest {
 	@Autowired
 	private RoomRepository roomRepository;
 
-	@Autowired
-	private MutableClock clock;
-
 	private Room roomA101;
 
 	@BeforeEach
@@ -59,7 +56,6 @@ class BookingConcurrencyTest {
 		occupancyRepository.deleteAll();
 		bookingRepository.deleteAll();
 		roomA101 = roomNamed("Room A101");
-		clock.set(LocalDateTime.of(2026, 12, 24, 9, 0));
 	}
 
 	@Test
@@ -73,21 +69,24 @@ class BookingConcurrencyTest {
 		CountDownLatch ready = new CountDownLatch(2);
 		CountDownLatch go = new CountDownLatch(1);
 		try {
-			Future<Attempt> first = executor.submit(() -> attempt(ready, go, roomA101, date, start, end, "Ada Lovelace"));
-			Future<Attempt> second = executor.submit(
+			Future<BookingAttempt> first = executor.submit(
+					() -> attempt(ready, go, roomA101, date, start, end, "Ada Lovelace"));
+			Future<BookingAttempt> second = executor.submit(
 					() -> attempt(ready, go, roomA101, date, start, end, "Grace Hopper"));
 			org.junit.jupiter.api.Assertions.assertTrue(ready.await(5, TimeUnit.SECONDS));
 			go.countDown();
 
-			List<Attempt> results = List.of(first.get(10, TimeUnit.SECONDS), second.get(10, TimeUnit.SECONDS));
-			List<Attempt> successes = results.stream().filter(attempt -> attempt.error() == null).toList();
-			List<Attempt> failures = results.stream().filter(attempt -> attempt.error() != null).toList();
+			List<BookingAttempt> results = List.of(first.get(10, TimeUnit.SECONDS),
+					second.get(10, TimeUnit.SECONDS));
+			List<BookingAttempt> successes = results.stream().filter(attempt -> attempt.error() == null).toList();
+			List<BookingAttempt> failures = results.stream().filter(attempt -> attempt.error() != null).toList();
 
 			assertEquals(1, successes.size(), results.toString());
 			assertEquals(1, failures.size(), results.toString());
 			assertNotNull(successes.getFirst().booking().getCancellationReference());
-			SlotConflictException conflict = assertInstanceOf(SlotConflictException.class, failures.getFirst().error());
-			assertEquals("This room is already booked during that time.", conflict.getMessage());
+			SlotConflictException conflict = assertInstanceOf(SlotConflictException.class,
+					failures.getFirst().error());
+			assertEquals(CONFLICT_MESSAGE, conflict.getMessage());
 		}
 		finally {
 			executor.shutdownNow();
@@ -113,7 +112,7 @@ class BookingConcurrencyTest {
 				() -> bookingService.book(roomA101.getId(), date, LocalTime.of(9, 0), LocalTime.of(10, 30),
 						"Grace Hopper", Role.STAFF));
 
-		assertEquals("This room is already booked during that time.", conflict.getMessage());
+		assertEquals(CONFLICT_MESSAGE, conflict.getMessage());
 		assertEquals(1, bookingRepository.count());
 		assertEquals("Ada Lovelace", bookingRepository.findAll().getFirst().getBookerName());
 		List<SlotOccupancy> occupancies = occupancyRepository.findAll();
@@ -148,16 +147,16 @@ class BookingConcurrencyTest {
 		assertEquals(1, occupancyRepository.count());
 	}
 
-	private Attempt attempt(CountDownLatch ready, CountDownLatch go, Room room, LocalDate date, LocalTime start,
-			LocalTime end, String name) throws InterruptedException {
+	private BookingAttempt attempt(CountDownLatch ready, CountDownLatch go, Room room, LocalDate date,
+			LocalTime start, LocalTime end, String name) throws InterruptedException {
 		ready.countDown();
 		go.await(5, TimeUnit.SECONDS);
 		try {
 			Booking booking = bookingService.book(room.getId(), date, start, end, name, Role.STUDENT);
-			return new Attempt(booking, null);
+			return new BookingAttempt(booking, null);
 		}
-		catch (Throwable error) {
-			return new Attempt(null, error);
+		catch (Exception error) {
+			return new BookingAttempt(null, error);
 		}
 	}
 
@@ -168,7 +167,7 @@ class BookingConcurrencyTest {
 				.orElseThrow();
 	}
 
-	record Attempt(Booking booking, Throwable error) {
+	record BookingAttempt(Booking booking, Exception error) {
 	}
 
 	@TestConfiguration
@@ -176,39 +175,9 @@ class BookingConcurrencyTest {
 
 		@Bean
 		@Primary
-		MutableClock testClock() {
-			return new MutableClock(Instant.parse("2026-12-24T08:00:00Z"), CAMPUS_ZONE);
-		}
-
-	}
-
-	static class MutableClock extends Clock {
-
-		private Instant instant;
-		private final ZoneId zone;
-
-		MutableClock(Instant instant, ZoneId zone) {
-			this.instant = instant;
-			this.zone = zone;
-		}
-
-		void set(LocalDateTime dateTime) {
-			this.instant = dateTime.atZone(zone).toInstant();
-		}
-
-		@Override
-		public ZoneId getZone() {
-			return zone;
-		}
-
-		@Override
-		public Clock withZone(ZoneId zone) {
-			return new MutableClock(instant, zone);
-		}
-
-		@Override
-		public Instant instant() {
-			return instant;
+		Clock testClock() {
+			LocalDateTime fixedLocalTime = LocalDateTime.of(2026, 12, 24, 9, 0);
+			return Clock.fixed(fixedLocalTime.atZone(CAMPUS_ZONE).toInstant(), CAMPUS_ZONE);
 		}
 
 	}
