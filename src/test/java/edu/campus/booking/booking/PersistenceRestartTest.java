@@ -1,6 +1,8 @@
 package edu.campus.booking.booking;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Path;
@@ -69,6 +71,72 @@ class PersistenceRestartTest {
 
 			assertTrue(bookingRepository.findByCancellationReference(reference).isEmpty());
 			assertTrue(context.getBean(SlotOccupancyRepository.class).findByBookingDate(date).isEmpty());
+		}
+	}
+
+	@Test
+	void preExistingUpcomingStudentBookingsAboveCapAreGrandfatheredAcrossRestart(@TempDir Path dataDir) {
+		LocalDate date = LocalDate.of(2026, 12, 25);
+		List<String> references = List.of("legacy-reference-1", "legacy-reference-2", "legacy-reference-3");
+		Long roomId;
+		try (ConfigurableApplicationContext context = startApp(dataDir)) {
+			roomId = roomNamed(context, "Room A101").getId();
+			JdbcTemplate jdbc = context.getBean(JdbcTemplate.class);
+			for (int index = 0; index < references.size(); index++) {
+				LocalTime start = LocalTime.of(9 + index, 0);
+				jdbc.update("insert into booking (room_id, booking_date, start_time, end_time, booker_name, role, "
+						+ "cancellation_reference) values (?, ?, ?, ?, ?, ?, ?)",
+						roomId, date, start, start.plusMinutes(30), "Ada Lovelace", "STUDENT",
+						references.get(index));
+				jdbc.update("insert into slot_occupancy (room_id, booking_date, slot_start) values (?, ?, ?)",
+						roomId, date, start);
+			}
+		}
+
+		try (ConfigurableApplicationContext context = startApp(dataDir)) {
+			BookingRepository bookingRepository = context.getBean(BookingRepository.class);
+			SlotOccupancyRepository occupancyRepository = context.getBean(SlotOccupancyRepository.class);
+			BookingService bookingService = context.getBean(BookingService.class);
+			BookingController controller = context.getBean(BookingController.class);
+
+			assertEquals(3, bookingRepository.count());
+			assertEquals(3, occupancyRepository.count());
+			for (String reference : references) {
+				assertEquals(reference,
+						bookingRepository.findByCancellationReference(reference).orElseThrow()
+								.getCancellationReference());
+				ExtendedModelMap model = new ExtendedModelMap();
+				MockHttpServletResponse response = new MockHttpServletResponse();
+				assertEquals("booking/show", controller.show(reference, model, response));
+				assertEquals(200, response.getStatus());
+			}
+
+			BookingValidationException capRejection = assertThrows(BookingValidationException.class,
+					() -> bookingService.book(roomId, date, LocalTime.of(13, 0), LocalTime.of(13, 30),
+							"Ada Lovelace", Role.STUDENT));
+			assertEquals("A Student cannot have more than 2 upcoming bookings", capRejection.getMessage());
+			assertEquals(3, bookingRepository.count());
+			assertEquals(3, occupancyRepository.count());
+
+			bookingService.cancel(references.get(0));
+			assertEquals(2, bookingRepository.count());
+			assertEquals(2, occupancyRepository.count());
+			assertThrows(BookingValidationException.class,
+					() -> bookingService.book(roomId, date, LocalTime.of(13, 0), LocalTime.of(13, 30),
+							"Ada Lovelace", Role.STUDENT));
+
+			bookingService.cancel(references.get(1));
+			assertEquals(1, bookingRepository.count());
+			assertEquals(1, occupancyRepository.count());
+			Booking created = bookingService.book(roomId, date, LocalTime.of(13, 0), LocalTime.of(13, 30),
+					"Ada Lovelace", Role.STUDENT);
+			assertNotNull(created.getCancellationReference());
+			assertEquals(2, bookingRepository.count());
+			assertEquals(2, occupancyRepository.count());
+
+			Booking remaining = bookingRepository.findByCancellationReference(references.get(2)).orElseThrow();
+			assertEquals(references.get(2), remaining.getCancellationReference());
+			assertEquals("Ada Lovelace", remaining.getBookerName());
 		}
 	}
 
