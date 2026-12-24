@@ -460,6 +460,132 @@ class BookingFlowTest {
 	}
 
 	@Test
+	void blankBookerNameIsRejectedOnTheFormWithFieldErrorAndCreatesNoRows() throws Exception {
+		String html = mvc.perform(post("/bookings")
+						.param("room", roomA101.getId().toString())
+						.param("date", "2026-12-25")
+						.param("start", "09:00")
+						.param("end", "10:00")
+						.param("name", "   ")
+						.param("role", "Staff"))
+				.andExpect(status().isOk())
+				.andExpect(view().name("booking/form"))
+				.andReturn()
+				.getResponse()
+				.getContentAsString();
+
+		org.junit.jupiter.api.Assertions.assertTrue(html.contains("Booker name is required."), html);
+		org.junit.jupiter.api.Assertions.assertTrue(fieldHtml(html, "name").contains("Booker name is required."), html);
+		org.junit.jupiter.api.Assertions.assertTrue(html.contains("value=\"10:00\" selected=\"selected\""), html);
+		org.junit.jupiter.api.Assertions.assertTrue(html.contains("value=\"Staff\" selected=\"selected\""), html);
+		org.junit.jupiter.api.Assertions.assertEquals(0, bookingRepository.count());
+		org.junit.jupiter.api.Assertions.assertEquals(0, occupancyRepository.count());
+	}
+
+	@Test
+	void overlongBookerNameIsRejectedWhileExactlyOneHundredCharactersIsAllowed() throws Exception {
+		String tooLong = "A".repeat(101);
+		String html = mvc.perform(post("/bookings")
+						.param("room", roomA101.getId().toString())
+						.param("date", "2026-12-25")
+						.param("start", "09:00")
+						.param("end", "09:30")
+						.param("name", "  " + tooLong + "  ")
+						.param("role", "Student"))
+				.andExpect(status().isOk())
+				.andExpect(view().name("booking/form"))
+				.andReturn()
+				.getResponse()
+				.getContentAsString();
+
+		org.junit.jupiter.api.Assertions.assertTrue(html.contains("Booker name must be at most 100 characters."), html);
+		org.junit.jupiter.api.Assertions.assertTrue(
+				fieldHtml(html, "name").contains("Booker name must be at most 100 characters."), html);
+		org.junit.jupiter.api.Assertions.assertEquals(0, bookingRepository.count());
+		org.junit.jupiter.api.Assertions.assertEquals(0, occupancyRepository.count());
+
+		String exactlyHundred = "B".repeat(100);
+		mvc.perform(post("/bookings")
+						.param("room", roomA101.getId().toString())
+						.param("date", "2026-12-25")
+						.param("start", "09:00")
+						.param("end", "09:30")
+						.param("name", "  " + exactlyHundred + "  ")
+						.param("role", "Student"))
+				.andExpect(status().is3xxRedirection());
+		Booking booking = bookingRepository.findAll().getFirst();
+		org.junit.jupiter.api.Assertions.assertEquals(exactlyHundred, booking.getBookerName());
+		org.junit.jupiter.api.Assertions.assertEquals(1, occupancyRepository.count());
+	}
+
+	@Test
+	void missingOrInvalidRoleIsRejectedOnTheFormWithFieldErrorAndPreservesInputs() throws Exception {
+		for (String invalidRole : List.of("Manager", "Admin")) {
+			String html = mvc.perform(post("/bookings")
+							.param("room", roomA101.getId().toString())
+							.param("date", "2026-12-25")
+							.param("start", "09:00")
+							.param("end", "10:00")
+							.param("name", "Ada Lovelace")
+							.param("role", invalidRole))
+					.andExpect(status().isOk())
+					.andExpect(view().name("booking/form"))
+					.andReturn()
+					.getResponse()
+					.getContentAsString();
+
+			org.junit.jupiter.api.Assertions.assertTrue(html.contains("Role must be Student or Staff."), html);
+			org.junit.jupiter.api.Assertions.assertTrue(
+					fieldHtml(html, "role").contains("Role must be Student or Staff."), html);
+			org.junit.jupiter.api.Assertions.assertTrue(html.contains("value=\"Ada Lovelace\""), html);
+			org.junit.jupiter.api.Assertions.assertTrue(html.contains("value=\"2026-12-25\""), html);
+			org.junit.jupiter.api.Assertions.assertTrue(html.contains("value=\"09:00\""), html);
+			org.junit.jupiter.api.Assertions.assertTrue(html.contains("value=\"10:00\" selected=\"selected\""), html);
+			org.junit.jupiter.api.Assertions.assertEquals(List.of("09:30", "10:00", "10:30", "11:00", "11:30",
+					"12:00", "12:30", "13:00"), endOptions(html));
+		}
+		org.junit.jupiter.api.Assertions.assertEquals(0, bookingRepository.count());
+		org.junit.jupiter.api.Assertions.assertEquals(0, occupancyRepository.count());
+
+		for (String blankRole : List.of("", "   ")) {
+			String blankRoleHtml = mvc.perform(post("/bookings")
+							.param("room", roomA101.getId().toString())
+							.param("date", "2026-12-25")
+							.param("start", "09:00")
+							.param("end", "10:00")
+							.param("name", "Ada Lovelace")
+							.param("role", blankRole))
+					.andExpect(status().isOk())
+					.andExpect(view().name("booking/form"))
+					.andReturn()
+					.getResponse()
+					.getContentAsString();
+
+			org.junit.jupiter.api.Assertions.assertTrue(blankRoleHtml.contains("Role is required."), blankRoleHtml);
+			org.junit.jupiter.api.Assertions.assertTrue(
+					fieldHtml(blankRoleHtml, "role").contains("Role is required."), blankRoleHtml);
+		}
+
+		String missingRoleHtml = mvc.perform(post("/bookings")
+						.param("room", roomA101.getId().toString())
+						.param("date", "2026-12-25")
+						.param("start", "09:00")
+						.param("end", "10:00")
+						.param("name", "Ada Lovelace"))
+				.andExpect(status().isOk())
+				.andExpect(view().name("booking/form"))
+				.andReturn()
+				.getResponse()
+				.getContentAsString();
+
+		org.junit.jupiter.api.Assertions.assertTrue(missingRoleHtml.contains("Role is required."), missingRoleHtml);
+		org.junit.jupiter.api.Assertions.assertTrue(
+				fieldHtml(missingRoleHtml, "role").contains("Role is required."), missingRoleHtml);
+		org.junit.jupiter.api.Assertions.assertEquals(0, bookingRepository.count());
+		org.junit.jupiter.api.Assertions.assertEquals(0, occupancyRepository.count());
+	}
+
+	@Test
 	void bookingLongerThanEightSlotsIsRejectedAndCreatesNoRows() throws Exception {
 		String html = mvc.perform(post("/bookings")
 						.param("room", roomA101.getId().toString())
@@ -563,6 +689,324 @@ class BookingFlowTest {
 				"Date must be between 2026-12-24 and 2027-03-24.");
 		org.junit.jupiter.api.Assertions.assertEquals(0, bookingRepository.count());
 		org.junit.jupiter.api.Assertions.assertEquals(0, occupancyRepository.count());
+	}
+
+	@Test
+	void missingOrMalformedRoomIsRejectedWithClearMessageAndPreservesInputs() throws Exception {
+		String missingHtml = mvc.perform(post("/bookings")
+						.param("date", "2026-12-25")
+						.param("start", "09:00")
+						.param("end", "10:00")
+						.param("name", "Ada Lovelace")
+						.param("role", "Staff"))
+				.andExpect(status().isOk())
+				.andExpect(view().name("booking/form"))
+				.andReturn()
+				.getResponse()
+				.getContentAsString();
+
+		org.junit.jupiter.api.Assertions.assertTrue(missingHtml.contains("Room is required."), missingHtml);
+		org.junit.jupiter.api.Assertions.assertTrue(missingHtml.contains("value=\"Ada Lovelace\""), missingHtml);
+		org.junit.jupiter.api.Assertions.assertTrue(missingHtml.contains("value=\"2026-12-25\""), missingHtml);
+		org.junit.jupiter.api.Assertions.assertTrue(missingHtml.contains("value=\"09:00\""), missingHtml);
+		org.junit.jupiter.api.Assertions.assertTrue(missingHtml.contains("value=\"Staff\" selected=\"selected\""),
+				missingHtml);
+
+		for (String invalidRoom : List.of("", "abc", "999999")) {
+			String html = mvc.perform(post("/bookings")
+							.param("room", invalidRoom)
+							.param("date", "2026-12-25")
+							.param("start", "09:00")
+							.param("end", "10:00")
+							.param("name", "Ada Lovelace")
+							.param("role", "Staff"))
+					.andExpect(status().isOk())
+					.andExpect(view().name("booking/form"))
+					.andReturn()
+					.getResponse()
+					.getContentAsString();
+
+			String expected = invalidRoom.isEmpty() ? "Room is required." : "Invalid Room.";
+			org.junit.jupiter.api.Assertions.assertTrue(html.contains(expected), invalidRoom + " -> " + html);
+			org.junit.jupiter.api.Assertions.assertTrue(html.contains("value=\"Ada Lovelace\""), html);
+			org.junit.jupiter.api.Assertions.assertTrue(html.contains("value=\"2026-12-25\""), html);
+			org.junit.jupiter.api.Assertions.assertTrue(html.contains("value=\"09:00\""), html);
+			org.junit.jupiter.api.Assertions.assertTrue(html.contains("value=\"Staff\" selected=\"selected\""), html);
+		}
+		org.junit.jupiter.api.Assertions.assertEquals(0, bookingRepository.count());
+		org.junit.jupiter.api.Assertions.assertEquals(0, occupancyRepository.count());
+	}
+
+	@Test
+	void missingOrMalformedDateIsRejectedWithClearMessageAndPreservesInputs() throws Exception {
+		String missingHtml = mvc.perform(post("/bookings")
+						.param("room", roomA101.getId().toString())
+						.param("start", "09:00")
+						.param("end", "10:00")
+						.param("name", "Ada Lovelace")
+						.param("role", "Staff"))
+				.andExpect(status().isOk())
+				.andExpect(view().name("booking/form"))
+				.andReturn()
+				.getResponse()
+				.getContentAsString();
+
+		org.junit.jupiter.api.Assertions.assertTrue(missingHtml.contains("Date is required."), missingHtml);
+		org.junit.jupiter.api.Assertions.assertTrue(missingHtml.contains("Room A101"), missingHtml);
+		org.junit.jupiter.api.Assertions.assertTrue(missingHtml.contains("value=\"09:00\""), missingHtml);
+		org.junit.jupiter.api.Assertions.assertTrue(missingHtml.contains("value=\"Ada Lovelace\""), missingHtml);
+		org.junit.jupiter.api.Assertions.assertTrue(missingHtml.contains("value=\"Staff\" selected=\"selected\""),
+				missingHtml);
+
+		for (String date : List.of("", "not-a-date", "2026-13-40")) {
+			String html = mvc.perform(post("/bookings")
+							.param("room", roomA101.getId().toString())
+							.param("date", date)
+							.param("start", "09:00")
+							.param("end", "10:00")
+							.param("name", "Ada Lovelace")
+							.param("role", "Staff"))
+					.andExpect(status().isOk())
+					.andExpect(view().name("booking/form"))
+					.andReturn()
+					.getResponse()
+					.getContentAsString();
+
+			String expected = date.isEmpty() ? "Date is required." : "Invalid date.";
+			org.junit.jupiter.api.Assertions.assertTrue(html.contains(expected), date + " -> " + html);
+			org.junit.jupiter.api.Assertions.assertTrue(html.contains("Room A101"), html);
+			org.junit.jupiter.api.Assertions.assertTrue(html.contains("value=\"09:00\""), html);
+			org.junit.jupiter.api.Assertions.assertTrue(html.contains("value=\"Ada Lovelace\""), html);
+			org.junit.jupiter.api.Assertions.assertTrue(html.contains("value=\"" + date + "\""), html);
+		}
+		org.junit.jupiter.api.Assertions.assertEquals(0, bookingRepository.count());
+		org.junit.jupiter.api.Assertions.assertEquals(0, occupancyRepository.count());
+	}
+
+	@Test
+	void missingOrMalformedStartSlotIsRejectedWithClearMessageAndPreservesInputs() throws Exception {
+		String missingHtml = mvc.perform(post("/bookings")
+						.param("room", roomA101.getId().toString())
+						.param("date", "2026-12-25")
+						.param("end", "10:00")
+						.param("name", "Ada Lovelace")
+						.param("role", "Staff"))
+				.andExpect(status().isOk())
+				.andExpect(view().name("booking/form"))
+				.andReturn()
+				.getResponse()
+				.getContentAsString();
+
+		org.junit.jupiter.api.Assertions.assertTrue(missingHtml.contains("Start Slot is required."), missingHtml);
+		org.junit.jupiter.api.Assertions.assertTrue(missingHtml.contains("Room A101"), missingHtml);
+		org.junit.jupiter.api.Assertions.assertTrue(missingHtml.contains("value=\"2026-12-25\""), missingHtml);
+		org.junit.jupiter.api.Assertions.assertTrue(missingHtml.contains("value=\"Ada Lovelace\""), missingHtml);
+		org.junit.jupiter.api.Assertions.assertTrue(missingHtml.contains("value=\"Staff\" selected=\"selected\""),
+				missingHtml);
+
+		for (String start : List.of("", "not-a-time", "25:00")) {
+			String html = mvc.perform(post("/bookings")
+							.param("room", roomA101.getId().toString())
+							.param("date", "2026-12-25")
+							.param("start", start)
+							.param("end", "10:00")
+							.param("name", "Ada Lovelace")
+							.param("role", "Staff"))
+					.andExpect(status().isOk())
+					.andExpect(view().name("booking/form"))
+					.andReturn()
+					.getResponse()
+					.getContentAsString();
+
+			String expected = start.isEmpty() ? "Start Slot is required." : "Invalid start Slot.";
+			org.junit.jupiter.api.Assertions.assertTrue(html.contains(expected), start + " -> " + html);
+			org.junit.jupiter.api.Assertions.assertTrue(html.contains("Room A101"), html);
+			org.junit.jupiter.api.Assertions.assertTrue(html.contains("value=\"2026-12-25\""), html);
+			org.junit.jupiter.api.Assertions.assertTrue(html.contains("value=\"Ada Lovelace\""), html);
+		}
+		org.junit.jupiter.api.Assertions.assertEquals(0, bookingRepository.count());
+		org.junit.jupiter.api.Assertions.assertEquals(0, occupancyRepository.count());
+	}
+
+	@Test
+	void malformedEndSlotOrEndDateIsRejectedAndRegeneratesUsableEndChoices() throws Exception {
+		String invalidEndHtml = mvc.perform(post("/bookings")
+						.param("room", roomA101.getId().toString())
+						.param("date", "2026-12-25")
+						.param("start", "09:00")
+						.param("end", "not-a-time")
+						.param("name", "Ada Lovelace")
+						.param("role", "Staff"))
+				.andExpect(status().isOk())
+				.andExpect(view().name("booking/form"))
+				.andReturn()
+				.getResponse()
+				.getContentAsString();
+
+		org.junit.jupiter.api.Assertions.assertTrue(invalidEndHtml.contains("Invalid end Slot."), invalidEndHtml);
+		org.junit.jupiter.api.Assertions.assertTrue(
+				fieldHtml(invalidEndHtml, "end").contains("Invalid end Slot."), invalidEndHtml);
+		org.junit.jupiter.api.Assertions.assertTrue(invalidEndHtml.contains("value=\"Ada Lovelace\""),
+				invalidEndHtml);
+		org.junit.jupiter.api.Assertions.assertTrue(invalidEndHtml.contains("value=\"Staff\" selected=\"selected\""),
+				invalidEndHtml);
+		org.junit.jupiter.api.Assertions.assertEquals(
+				List.of("09:30", "10:00", "10:30", "11:00", "11:30", "12:00", "12:30", "13:00"),
+				endOptions(invalidEndHtml));
+		org.junit.jupiter.api.Assertions.assertTrue(
+				invalidEndHtml.contains("value=\"09:30\" selected=\"selected\""), invalidEndHtml);
+
+		String invalidEndDateHtml = mvc.perform(post("/bookings")
+						.param("room", roomA101.getId().toString())
+						.param("date", "2026-12-25")
+						.param("start", "09:00")
+						.param("end", "10:00")
+						.param("endDate", "not-a-date")
+						.param("name", "Ada Lovelace")
+						.param("role", "Staff"))
+				.andExpect(status().isOk())
+				.andExpect(view().name("booking/form"))
+				.andReturn()
+				.getResponse()
+				.getContentAsString();
+
+		org.junit.jupiter.api.Assertions.assertTrue(invalidEndDateHtml.contains("Invalid end date."),
+				invalidEndDateHtml);
+		org.junit.jupiter.api.Assertions.assertTrue(
+				fieldHtml(invalidEndDateHtml, "end").contains("Invalid end date."), invalidEndDateHtml);
+		org.junit.jupiter.api.Assertions.assertTrue(
+				invalidEndDateHtml.contains("value=\"10:00\" selected=\"selected\""), invalidEndDateHtml);
+		org.junit.jupiter.api.Assertions.assertEquals(0, bookingRepository.count());
+		org.junit.jupiter.api.Assertions.assertEquals(0, occupancyRepository.count());
+	}
+
+	@Test
+	void completelyEmptySubmissionReturnsTheFormWithAllFieldErrorsAndCreatesNoRows() throws Exception {
+		String html = mvc.perform(post("/bookings"))
+				.andExpect(status().isOk())
+				.andExpect(view().name("booking/form"))
+				.andReturn()
+				.getResponse()
+				.getContentAsString();
+
+		for (String message : List.of("Room is required.", "Date is required.", "Start Slot is required.",
+				"End Slot is required.", "Booker name is required.", "Role is required.")) {
+			org.junit.jupiter.api.Assertions.assertTrue(html.contains(message), message + " -> " + html);
+		}
+		org.junit.jupiter.api.Assertions.assertEquals(0, bookingRepository.count());
+		org.junit.jupiter.api.Assertions.assertEquals(0, occupancyRepository.count());
+	}
+
+	@Test
+	void malformedBookingFormGetParametersShowClearMessagesInsteadOfServerErrors() throws Exception {
+		String html = mvc.perform(get("/bookings/new")
+						.param("room", "999999")
+						.param("date", "2026-12-25")
+						.param("start", "09:00"))
+				.andExpect(status().isOk())
+				.andExpect(view().name("booking/form"))
+				.andReturn()
+				.getResponse()
+				.getContentAsString();
+		org.junit.jupiter.api.Assertions.assertTrue(html.contains("Invalid Room."), html);
+
+		String nonNumericRoomHtml = mvc.perform(get("/bookings/new")
+						.param("room", "abc")
+						.param("date", "not-a-date")
+						.param("start", "not-a-time"))
+				.andExpect(status().isOk())
+				.andExpect(view().name("booking/form"))
+				.andReturn()
+				.getResponse()
+				.getContentAsString();
+		org.junit.jupiter.api.Assertions.assertTrue(nonNumericRoomHtml.contains("Invalid Room."), nonNumericRoomHtml);
+		org.junit.jupiter.api.Assertions.assertTrue(nonNumericRoomHtml.contains("Invalid date."), nonNumericRoomHtml);
+		org.junit.jupiter.api.Assertions.assertTrue(nonNumericRoomHtml.contains("Invalid start Slot."),
+				nonNumericRoomHtml);
+	}
+
+	@Test
+	void serviceValidationErrorsAppearInTheSummaryAndAtTheRelevantField() throws Exception {
+		String dateHtml = expectRejected(roomA101, "2027-03-25", "09:00", "09:30", null,
+				"Date must be between 2026-12-24 and 2027-03-24.");
+		org.junit.jupiter.api.Assertions.assertTrue(
+				summaryFieldHtml(dateHtml, "Date").contains("Date must be between 2026-12-24 and 2027-03-24."),
+				dateHtml);
+
+		String pastStartHtml = expectRejected(roomA101, "2026-12-24", "08:30", "09:00", null,
+				"Past Slots cannot be booked.");
+		org.junit.jupiter.api.Assertions.assertTrue(
+				summaryFieldHtml(pastStartHtml, "Start slot").contains("Past Slots cannot be booked."),
+				pastStartHtml);
+
+		String staffOnlyHtml = mvc.perform(post("/bookings")
+						.param("room", roomC300.getId().toString())
+						.param("date", "2026-12-25")
+						.param("start", "09:00")
+						.param("end", "10:00")
+						.param("name", "Ada Lovelace")
+						.param("role", "Student"))
+				.andExpect(status().isOk())
+				.andExpect(view().name("booking/form"))
+				.andReturn()
+				.getResponse()
+				.getContentAsString();
+		org.junit.jupiter.api.Assertions.assertTrue(
+				fieldHtml(staffOnlyHtml, "role").contains("Room C300 is staff only."), staffOnlyHtml);
+		org.junit.jupiter.api.Assertions.assertEquals(0, bookingRepository.count());
+		org.junit.jupiter.api.Assertions.assertEquals(0, occupancyRepository.count());
+	}
+
+	@Test
+	void conflictRegeneratesEndChoicesSelectsValidFirstChoiceAndLetsBookerRetry() throws Exception {
+		mvc.perform(post("/bookings")
+						.param("room", roomA101.getId().toString())
+						.param("date", "2026-12-25")
+						.param("start", "10:00")
+						.param("end", "10:30")
+						.param("name", "Ada Lovelace")
+						.param("role", "Student"))
+				.andExpect(status().is3xxRedirection());
+
+		String html = mvc.perform(post("/bookings")
+						.param("room", roomA101.getId().toString())
+						.param("date", "2026-12-25")
+						.param("start", "09:00")
+						.param("end", "10:30")
+						.param("name", "Grace Hopper")
+						.param("role", "Staff"))
+				.andExpect(status().isOk())
+				.andExpect(view().name("booking/form"))
+				.andReturn()
+				.getResponse()
+				.getContentAsString();
+
+		org.junit.jupiter.api.Assertions.assertTrue(
+				html.contains("This room is already booked during that time."), html);
+		org.junit.jupiter.api.Assertions.assertTrue(
+				fieldHtml(html, "end").contains("This room is already booked during that time."), html);
+		org.junit.jupiter.api.Assertions.assertTrue(html.contains("Room A101"), html);
+		org.junit.jupiter.api.Assertions.assertTrue(html.contains("value=\"2026-12-25\""), html);
+		org.junit.jupiter.api.Assertions.assertTrue(html.contains("value=\"09:00\""), html);
+		org.junit.jupiter.api.Assertions.assertTrue(html.contains("value=\"Grace Hopper\""), html);
+		org.junit.jupiter.api.Assertions.assertTrue(html.contains("value=\"Staff\" selected=\"selected\""), html);
+		org.junit.jupiter.api.Assertions.assertEquals(List.of("09:30", "10:00"), endOptions(html));
+		org.junit.jupiter.api.Assertions.assertTrue(html.contains("value=\"09:30\" selected=\"selected\""), html);
+		org.junit.jupiter.api.Assertions.assertFalse(html.contains("value=\"10:30\" selected=\"selected\""), html);
+		org.junit.jupiter.api.Assertions.assertEquals(1, bookingRepository.count());
+		org.junit.jupiter.api.Assertions.assertEquals(1, occupancyRepository.count());
+
+		mvc.perform(post("/bookings")
+						.param("room", roomA101.getId().toString())
+						.param("date", "2026-12-25")
+						.param("start", "09:00")
+						.param("end", "09:30")
+						.param("name", "Grace Hopper")
+						.param("role", "Staff"))
+				.andExpect(status().is3xxRedirection());
+
+		org.junit.jupiter.api.Assertions.assertEquals(2, bookingRepository.count());
+		org.junit.jupiter.api.Assertions.assertEquals(2, occupancyRepository.count());
 	}
 
 	@Test
@@ -727,10 +1171,24 @@ class BookingFlowTest {
 	}
 
 	private static String endFieldError(String html) {
+		return fieldHtml(html, "end");
+	}
+
+	private static String fieldHtml(String html, String fieldId) {
 		java.util.regex.Matcher field = java.util.regex.Pattern
-				.compile("<div class=\"field\">\\s*<label for=\"end\">.*?</div>", java.util.regex.Pattern.DOTALL)
+				.compile("<div class=\"field\">\\s*<label for=\"" + fieldId + "\">.*?</div>",
+						java.util.regex.Pattern.DOTALL)
 				.matcher(html);
-		org.junit.jupiter.api.Assertions.assertTrue(field.find(), "end field missing");
+		org.junit.jupiter.api.Assertions.assertTrue(field.find(), fieldId + " field missing");
+		return field.group();
+	}
+
+	private static String summaryFieldHtml(String html, String label) {
+		java.util.regex.Matcher field = java.util.regex.Pattern
+				.compile("<div>\\s*<dt>" + java.util.regex.Pattern.quote(label) + "</dt>.*?</div>",
+						java.util.regex.Pattern.DOTALL)
+				.matcher(html);
+		org.junit.jupiter.api.Assertions.assertTrue(field.find(), label + " summary field missing");
 		return field.group();
 	}
 
