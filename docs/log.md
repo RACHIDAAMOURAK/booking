@@ -24,6 +24,22 @@
 | 2026-12-24 | A + B | Ticket #10 — Persist Rooms, Bookings, and Cancellation references across restarts | 7.8s (agent, revue) / ~15 min (binôme) | TDD, 64 tests verts. Revue Standards : 0 hard violation (duplication mineure, `fixedLocalTime` trompeur, raw SQL justifié). Revue Spec : 0 findings. CI vert, PR fusionnée. |
 | 2026-12-24 | A + B | Demande de changement — Student Booking cap | 2m 55s (grilling) + Xm Ys (impl) / ~25 min | Grilling, spec/glossaire/ADR-0012 mis à jour, ticket #11, TDD, CI vert, PR fusionnée. |
 
+## Rétrospective (étape 5)
+
+Deux suggestions retenues par l'équipe pour le rapport :
+
+1. **Rendre la porte de fusion mécanique — CI + les deux axes de revue.**
+   - Ajouter `pull_request:` à `.github/workflows/verify.yml` (garder `push` aussi).
+   - Activer la protection de branche sur `main` exigeant le statut `Verify / verify` ; fusionner avec `gh pr merge --auto` pour qu'une fusion ne puisse pas précéder le check.
+   - Rendre les revues Standards et Spec obligatoires pour chaque ticket touchant du code ; ne pas ouvrir ni fusionner une PR si une revue de sous-agent est en échec (relancer). Enregistrer les deux résultats dans le corps de la PR. Un petit modèle de PR ou une Action exigeant les deux lignes de revue et `Closes #<issue>` éviterait aussi l'erreur de fermeture #11/#21.
+   - Raison : c'est la seule suggestion qui traite directement l'oubli du ticket #11 et les revues sautées sur #5/#6/#8.
+
+2. **Corriger et documenter l'environnement d'exécution avant la semaine 1.**
+   - Mettre `C:\Program Files\GitHub CLI` dans le PATH utilisateur et redémarrer OpenCode pour que chaque sous-shell l'hérite ; vérifier avec `gh --version` et `gh repo view` avant de commencer.
+   - Ajouter une section `## Environment` de trois lignes à `AGENTS.md` : shell PowerShell 5.1 (pas `&&`, pas `2>$null` mais pas `2>/dev/null`, pas de heredocs), `gh` dans le PATH, et la commande de vérification canonique `.\mvnw.cmd verify`. Aligner le prompt par ticket sur cette même commande.
+   - Optionnel : ajouter un script `scripts/preflight` qui vérifie `gh auth status` et `.\mvnw.cmd -v`, et standardiser le harness shell sur Git Bash si cela reste possible.
+   - Raison : élimine les 26 échecs de shell observés sur l'ensemble du run et évite que les sous-agents de revue perdent l'accès à `gh issue view`.
+
 ## Notes de décision
 
 ### 2026-12-23 — Planning decision (implemented)
